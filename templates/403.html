@@ -21,17 +21,23 @@
             </div>
             <div class="sk-card-body">
                 <p class="text-secondary mb-4">
-                    Your account does not have clearance to open the requested portal or profile record.
+                    Your account does not have clearance to open the requested portal, household unit, visitor pass, or profile record.
                     In compliance with Sekyu's Role-Based Access Control (RBAC) and Republic Act No. 10173,
-                    users are strictly restricted to their assigned role dashboard and own profile.
+                    users are strictly restricted to their assigned role permissions and own records.
                 </p>
                 <div class="d-flex flex-wrap gap-2">
-                    <a href="{% url 'dashboard' %}" class="btn btn-sekyu btn-sm">
-                        <i class="bi bi-house-door me-1"></i>Return to My Dashboard
-                    </a>
-                    <a href="{% url 'profile' %}" class="btn btn-outline-sekyu btn-sm">
-                        <i class="bi bi-person-vcard me-1"></i>My Profile
-                    </a>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'dashboard' %}" class="btn btn-sekyu btn-sm">
+                            <i class="bi bi-house-door me-1"></i>Return to My Dashboard
+                        </a>
+                        <a href="{% url 'profile' %}" class="btn btn-outline-sekyu btn-sm">
+                            <i class="bi bi-person-vcard me-1"></i>My Profile
+                        </a>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-sekyu btn-sm">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+                        </a>
+                    {% endif %}
                 </div>
             </div>
         </div>

@@ -1,3 +1,4 @@
+import re
 from django import forms
 from django.core.exceptions import ValidationError
 
@@ -30,6 +31,7 @@ class HouseholdForm(BootstrapFormMixin, forms.ModelForm):
     )
     street_name = forms.CharField(
         max_length=100,
+        min_length=2,
         required=True,
         label="Street Name",
         widget=forms.TextInput(
@@ -67,6 +69,12 @@ class HouseholdForm(BootstrapFormMixin, forms.ModelForm):
         street = " ".join(self.cleaned_data.get("street_name", "").strip().split())
         if not street:
             raise ValidationError("Street name is required.")
+        if len(street) < 2:
+            raise ValidationError("Street name must be at least 2 characters long.")
+        if not re.fullmatch(r"^[A-Za-z0-9\s.,'\-/#&]+$", street):
+            raise ValidationError(
+                "Street name contains invalid characters. Use letters, numbers, spaces, or standard address punctuation."
+            )
         return street
 
     def clean(self):
@@ -88,3 +96,10 @@ class HouseholdForm(BootstrapFormMixin, forms.ModelForm):
                     "A household unit with this Block, Lot, and Street Name is already registered in the subdivision (BR-04)."
                 )
         return cleaned_data
+
+    def _post_clean(self):
+        # Avoid re-running model constraint validation when form validation already
+        # failed, preventing duplicate or raw DB constraint messages on the form.
+        if self.errors:
+            return
+        super()._post_clean()

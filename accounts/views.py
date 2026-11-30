@@ -43,6 +43,13 @@ class SignUpView(SuccessMessageMixin, CreateView):
         "Account created successfully! Please log in. Your resident profile is pending HOA approval."
     )
 
+    def form_invalid(self, form):
+        messages.error(
+            self.request,
+            "Registration could not be completed. Please correct the highlighted errors below.",
+        )
+        return super().form_invalid(form)
+
 
 class ProfileView(LoginRequiredMixin, TemplateView):
     template_name = "accounts/profile.html"
@@ -68,3 +75,10 @@ class ProfileUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
         if pk is not None and pk != self.request.user.pk:
             raise PermissionDenied("You cannot edit another user's profile.")
         return self.request.user
+
+    def form_invalid(self, form):
+        messages.error(
+            self.request,
+            "Unable to update profile. Please review and correct the highlighted errors.",
+        )
+        return super().form_invalid(form)
