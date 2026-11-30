@@ -1,5 +1,6 @@
 import secrets
 from django.conf import settings
+from django.core.validators import MinLengthValidator, RegexValidator
 from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
@@ -28,12 +29,19 @@ class VisitorPass(models.Model):
     )
     visitor_name = models.CharField(
         max_length=100,
+        validators=[MinLengthValidator(2)],
         help_text="Full legal or declared name of the expected visitor or courier.",
     )
     visitor_phone = models.CharField(
         max_length=20,
         blank=True,
         null=True,
+        validators=[
+            RegexValidator(
+                regex=r"^[0-9+\-\s()]{7,20}$",
+                message="Enter a valid contact phone number (7 to 20 digits, +, -, spaces, or parentheses).",
+            )
+        ],
         help_text="Optional cellular contact number of the visitor.",
     )
     visitor_type = models.CharField(
@@ -44,6 +52,12 @@ class VisitorPass(models.Model):
     )
     access_pin = models.CharField(
         max_length=4,
+        validators=[
+            RegexValidator(
+                regex=r"^[0-9]{4}$",
+                message="Access PIN must consist of an exact 4-digit numeric string (BR-10).",
+            )
+        ],
         help_text="4-digit numeric one-time security PIN for guardhouse kiosk validation (BR-10).",
     )
     qr_token = models.CharField(
@@ -75,22 +89,41 @@ class VisitorPass(models.Model):
     class Meta:
         db_table = "visitor_passes"
         ordering = ["-created_at"]
+        indexes = [
+            models.Index(
+                fields=["access_pin", "status"],
+                name="visitor_passes_pin_status_idx",
+            ),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=Q(valid_until__gt=F("valid_from")),
                 name="visitor_passes_valid_window_check",
+                violation_error_message=(
+                    "Scheduled expiration time (Valid Until) must be later than the start time (Valid From) (BR-09)."
+                ),
+            ),
+            models.CheckConstraint(
+                condition=~Q(visitor_name=""),
+                name="visitor_passes_visitor_name_nonempty_check",
+                violation_error_message="Visitor full name cannot be blank.",
             ),
             models.CheckConstraint(
                 condition=Q(access_pin__regex=r"^[0-9]{4}$"),
                 name="visitor_passes_access_pin_digits_check",
+                violation_error_message=(
+                    "Access PIN must consist of an exact 4-digit numeric string (BR-10)."
+                ),
             ),
             models.CheckConstraint(
                 condition=Q(visitor_type__in=["GUEST", "DELIVERY", "SERVICE", "CONTRACTOR"]),
                 name="visitor_passes_visitor_type_valid_check",
+                violation_error_message="Invalid visitor category selected.",
             ),
             models.CheckConstraint(
                 condition=Q(status__in=["PENDING", "ACTIVE", "USED", "EXPIRED", "REVOKED"]),
                 name="visitor_passes_status_valid_check",
+                violation_error_message="Invalid visitor pass lifecycle status (BR-12).",
             ),
         ]
 
@@ -110,6 +143,18 @@ class VisitorPass(models.Model):
     @classmethod
     def generate_qr_token(cls):
         return f"SKP-{secrets.token_urlsafe(24)}"
+
+    @classmethod
+    def expire_elapsed(cls, queryset=None, now=None):
+        """
+        Atomically mark elapsed PENDING/ACTIVE passes as EXPIRED in a single query (BR-14).
+        """
+        check_time = now or timezone.now()
+        qs = queryset if queryset is not None else cls.objects.all()
+        return qs.filter(
+            status__in=[cls.Status.PENDING, cls.Status.ACTIVE],
+            valid_until__lte=check_time,
+        ).update(status=cls.Status.EXPIRED)
 
     def refresh_expiration(self, now=None):
         check_time = now or timezone.now()
@@ -214,27 +259,39 @@ class GateAccessLog(models.Model):
     class Meta:
         db_table = "gate_access_logs"
         ordering = ["-entry_timestamp"]
+        indexes = [
+            models.Index(
+                fields=["-entry_timestamp"],
+                name="gate_logs_entry_ts_idx",
+            ),
+        ]
         constraints = [
             models.CheckConstraint(
                 condition=Q(exit_timestamp__isnull=True)
                 | Q(exit_timestamp__gte=F("entry_timestamp")),
                 name="gate_access_logs_exit_after_entry_check",
+                violation_error_message=(
+                    "Exit timestamp cannot be earlier than the entry timestamp (BR-18)."
+                ),
             ),
             models.CheckConstraint(
                 condition=Q(
                     verification_status__in=["GRANTED", "DENIED", "MANUAL_OVERRIDE"]
                 ),
                 name="gate_access_logs_verification_status_check",
+                violation_error_message="Invalid gate verification verdict (BR-17).",
             ),
             models.CheckConstraint(
                 condition=Q(
                     visitor_type__in=["GUEST", "DELIVERY", "SERVICE", "CONTRACTOR", "WALK_IN"]
                 ),
                 name="gate_access_logs_visitor_type_check",
+                violation_error_message="Invalid gate log visitor type.",
             ),
             models.CheckConstraint(
                 condition=Q(sync_status__in=["PENDING_SYNC", "SYNCED"]),
                 name="gate_access_logs_sync_status_check",
+                violation_error_message="Invalid gate log synchronization status.",
             ),
         ]
 

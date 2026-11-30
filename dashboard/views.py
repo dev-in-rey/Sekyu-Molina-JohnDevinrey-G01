@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -24,7 +25,10 @@ class RoleRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
     def test_func(self):
         user = self.request.user
         return bool(
-            user.is_authenticated and self.required_role and user.role == self.required_role
+            user.is_authenticated
+            and user.is_active
+            and self.required_role
+            and user.role == self.required_role
         )
 
 
@@ -56,16 +60,16 @@ class ResidentDashboardView(RoleRequiredMixin, TemplateView):
         context["guard_count"] = CustomUser.objects.filter(
             role=CustomUser.Role.GUARD, is_active=True
         ).count()
-        my_households = Household.objects.filter(user=self.request.user)
+        my_households = Household.objects.select_related("user").filter(
+            user=self.request.user
+        )
         context["my_households"] = my_households
         context["my_household_count"] = my_households.count()
-        my_passes = VisitorPass.objects.select_related("household").filter(
-            household__user=self.request.user
-        )
-        now = timezone.now()
-        for pass_obj in my_passes:
-            pass_obj.refresh_expiration(now=now)
-        context["recent_passes"] = my_passes.order_by("-created_at")[:5]
+        my_passes = VisitorPass.objects.filter(household__user=self.request.user)
+        VisitorPass.expire_elapsed(queryset=my_passes)
+        context["recent_passes"] = my_passes.select_related("household").order_by(
+            "-created_at"
+        )[:5]
         context["active_pass_count"] = my_passes.filter(
             status__in=[VisitorPass.Status.ACTIVE, VisitorPass.Status.PENDING]
         ).count()
@@ -134,51 +138,53 @@ class ManageResidentStatusView(RoleRequiredMixin, View):
     required_role = CustomUser.Role.ADMIN
 
     def post(self, request, pk, *args, **kwargs):
-        target_user = get_object_or_404(CustomUser, pk=pk)
         action = request.POST.get("action", "").strip()
 
-        if action == "approve":
-            target_user.is_approved = True
-            target_user.save(update_fields=["is_approved"])
-            messages.success(
-                request,
-                f"Resident account '{target_user.username}' has been verified and approved.",
-            )
-        elif action == "revoke_approval":
-            if target_user.pk == request.user.pk:
-                messages.warning(request, "You cannot revoke approval on your own admin account.")
-            else:
-                target_user.is_approved = False
+        with transaction.atomic():
+            target_user = get_object_or_404(CustomUser.objects.select_for_update(), pk=pk)
+
+            if action == "approve":
+                target_user.is_approved = True
                 target_user.save(update_fields=["is_approved"])
-                messages.info(
-                    request,
-                    f"Approval for '{target_user.username}' has been set to pending.",
-                )
-        elif action == "toggle_active":
-            if target_user.pk == request.user.pk:
-                messages.error(request, "You cannot deactivate your own currently logged-in account.")
-            else:
-                target_user.is_active = not target_user.is_active
-                target_user.save(update_fields=["is_active"])
-                state = "activated" if target_user.is_active else "deactivated"
-                messages.success(request, f"Account '{target_user.username}' has been {state}.")
-        elif action == "change_role":
-            new_role = request.POST.get("role", "").strip()
-            valid_roles = {choice[0] for choice in CustomUser.Role.choices}
-            if target_user.pk == request.user.pk and new_role != CustomUser.Role.ADMIN:
-                messages.error(request, "You cannot demote your own administrator role.")
-            elif new_role in valid_roles:
-                target_user.role = new_role
-                if new_role in (CustomUser.Role.GUARD, CustomUser.Role.ADMIN):
-                    target_user.is_approved = True
-                target_user.save()
                 messages.success(
                     request,
-                    f"Updated role for '{target_user.username}' to {target_user.get_role_display()}.",
+                    f"Resident account '{target_user.username}' has been verified and approved.",
                 )
+            elif action == "revoke_approval":
+                if target_user.pk == request.user.pk:
+                    messages.warning(request, "You cannot revoke approval on your own admin account.")
+                else:
+                    target_user.is_approved = False
+                    target_user.save(update_fields=["is_approved"])
+                    messages.info(
+                        request,
+                        f"Approval for '{target_user.username}' has been set to pending.",
+                    )
+            elif action == "toggle_active":
+                if target_user.pk == request.user.pk:
+                    messages.error(request, "You cannot deactivate your own currently logged-in account.")
+                else:
+                    target_user.is_active = not target_user.is_active
+                    target_user.save(update_fields=["is_active"])
+                    state = "activated" if target_user.is_active else "deactivated"
+                    messages.success(request, f"Account '{target_user.username}' has been {state}.")
+            elif action == "change_role":
+                new_role = request.POST.get("role", "").strip()
+                valid_roles = {choice[0] for choice in CustomUser.Role.choices}
+                if target_user.pk == request.user.pk and new_role != CustomUser.Role.ADMIN:
+                    messages.error(request, "You cannot demote your own administrator role.")
+                elif new_role in valid_roles:
+                    target_user.role = new_role
+                    if new_role in (CustomUser.Role.GUARD, CustomUser.Role.ADMIN):
+                        target_user.is_approved = True
+                    target_user.save()
+                    messages.success(
+                        request,
+                        f"Updated role for '{target_user.username}' to {target_user.get_role_display()}.",
+                    )
+                else:
+                    messages.error(request, "Invalid role selection.")
             else:
-                messages.error(request, "Invalid role selection.")
-        else:
-            raise PermissionDenied("Unsupported administrative action.")
+                raise PermissionDenied("Unsupported administrative action.")
 
         return redirect("admin_dashboard")

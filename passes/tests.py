@@ -68,17 +68,17 @@ class VisitorPassAndGateLogModelTests(TestCase):
             pin_fallback = VisitorPass.generate_access_pin()
             self.assertEqual(len(pin_fallback), 4)
 
-        # Empty visitor_name branch in save()
-        blank_name_pass = VisitorPass(
-            household=self.household,
-            visitor_name="",
-            access_pin="1234",
-            qr_token="SKP-custom-token",
-            valid_from=now,
-            valid_until=now + timedelta(hours=1),
-        )
-        blank_name_pass.save()
-        self.assertEqual(blank_name_pass.access_pin, "1234")
+        # Blank visitor_name violates non-empty DB CheckConstraint
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                VisitorPass.objects.create(
+                    household=self.household,
+                    visitor_name="",
+                    access_pin="1234",
+                    qr_token="SKP-custom-token",
+                    valid_from=now,
+                    valid_until=now + timedelta(hours=1),
+                )
 
         # refresh_expiration transitions ACTIVE/PENDING past valid_until to EXPIRED (BR-14)
         vpass.refresh_expiration(now=now + timedelta(hours=5))
@@ -516,17 +516,20 @@ class VisitorPassAndGuardViewsTests(TestCase):
         self.assertEqual(bad_pin.status_code, 200)
         self.assertContains(bad_pin, "exact 4-digit numeric string")
 
-        # 2. Non-existent 4-digit PIN -> NOT_FOUND
-        not_found = self.client.post(reverse("guard_pass_validate"), {"access_pin": "9999"})
-        self.assertEqual(not_found.status_code, 200)
+        # 2. Non-existent 4-digit PIN -> PRG redirect & NOT_FOUND banner
+        not_found = self.client.post(
+            reverse("guard_pass_validate"), {"access_pin": "9999"}, follow=True
+        )
+        self.assertRedirects(not_found, reverse("guard_pass_validate"))
         self.assertContains(not_found, "Unrecognized PIN: 9999")
 
-        # 3. Valid single-entry pass -> GRANTED and transitions to USED (BR-15)
+        # 3. Valid single-entry pass -> PRG redirect, GRANTED, and transitions to USED (BR-15)
         grant_resp = self.client.post(
             reverse("guard_pass_validate"),
             {"access_pin": "4821", "remarks": "Courier ID verified"},
+            follow=True,
         )
-        self.assertEqual(grant_resp.status_code, 200)
+        self.assertRedirects(grant_resp, reverse("guard_pass_validate"))
         self.assertContains(grant_resp, "GATE CLEARANCE GRANTED")
         self.pass_a.refresh_from_db()
         self.assertEqual(self.pass_a.status, VisitorPass.Status.USED)
@@ -534,8 +537,10 @@ class VisitorPassAndGuardViewsTests(TestCase):
         self.assertEqual(granted_log.verification_status, GateAccessLog.VerificationStatus.GRANTED)
 
         # 4. Reusing single-entry pass -> DENIED (already USED, BR-15)
-        reuse_resp = self.client.post(reverse("guard_pass_validate"), {"access_pin": "4821"})
-        self.assertEqual(reuse_resp.status_code, 200)
+        reuse_resp = self.client.post(
+            reverse("guard_pass_validate"), {"access_pin": "4821"}, follow=True
+        )
+        self.assertRedirects(reuse_resp, reverse("guard_pass_validate"))
         self.assertContains(reuse_resp, "GATE CLEARANCE DENIED")
         self.assertContains(reuse_resp, "already Used")
 
@@ -548,13 +553,17 @@ class VisitorPassAndGuardViewsTests(TestCase):
             valid_until=now - timedelta(minutes=5),
             status=VisitorPass.Status.ACTIVE,
         )
-        exp_resp = self.client.post(reverse("guard_pass_validate"), {"access_pin": "1111"})
+        exp_resp = self.client.post(
+            reverse("guard_pass_validate"), {"access_pin": "1111"}, follow=True
+        )
         self.assertContains(exp_resp, "GATE CLEARANCE DENIED")
         exp_pass.refresh_from_db()
         self.assertEqual(exp_pass.status, VisitorPass.Status.EXPIRED)
 
         # Re-validating an already EXPIRED pass hits the status == EXPIRED branch
-        exp_again = self.client.post(reverse("guard_pass_validate"), {"access_pin": "1111"})
+        exp_again = self.client.post(
+            reverse("guard_pass_validate"), {"access_pin": "1111"}, follow=True
+        )
         self.assertContains(exp_again, "GATE CLEARANCE DENIED")
 
         # 6. Future pass not yet valid -> DENIED (BR-09)
@@ -566,7 +575,9 @@ class VisitorPassAndGuardViewsTests(TestCase):
             valid_until=now + timedelta(hours=5),
             status=VisitorPass.Status.PENDING,
         )
-        early_resp = self.client.post(reverse("guard_pass_validate"), {"access_pin": "2222"})
+        early_resp = self.client.post(
+            reverse("guard_pass_validate"), {"access_pin": "2222"}, follow=True
+        )
         self.assertContains(early_resp, "not started yet")
         self.assertEqual(early_pass.status, VisitorPass.Status.PENDING)
 
@@ -580,7 +591,9 @@ class VisitorPassAndGuardViewsTests(TestCase):
             is_multi_entry=True,
             status=VisitorPass.Status.PENDING,
         )
-        multi_resp = self.client.post(reverse("guard_pass_validate"), {"access_pin": "3333"})
+        multi_resp = self.client.post(
+            reverse("guard_pass_validate"), {"access_pin": "3333"}, follow=True
+        )
         self.assertContains(multi_resp, "GATE CLEARANCE GRANTED")
         multi_pass.refresh_from_db()
         self.assertEqual(multi_pass.status, VisitorPass.Status.ACTIVE)
@@ -588,7 +601,9 @@ class VisitorPassAndGuardViewsTests(TestCase):
         # 8. Household becomes DELINQUENT -> DENIED (BR-13)
         self.hh_a.hoa_status = Household.HoaStatus.DELINQUENT
         self.hh_a.save()
-        delinq_resp = self.client.post(reverse("guard_pass_validate"), {"access_pin": "3333"})
+        delinq_resp = self.client.post(
+            reverse("guard_pass_validate"), {"access_pin": "3333"}, follow=True
+        )
         self.assertContains(delinq_resp, "not HOA-verified or not in Good Standing")
         self.hh_a.hoa_status = Household.HoaStatus.GOOD_STANDING
         self.hh_a.save()
