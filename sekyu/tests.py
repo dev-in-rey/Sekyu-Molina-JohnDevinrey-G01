@@ -44,6 +44,27 @@ class ProjectConfigurationAndStructureTests(TestCase):
                 with patch("pathlib.Path.exists", return_value=False):
                     importlib.reload(sekyu_settings)
 
+        # Verify missing DJANGO_SECRET_KEY raises ImproperlyConfigured
+        with patch.dict(
+            os.environ,
+            {"DB_ENGINE": "django.db.backends.postgresql", "DJANGO_SECRET_KEY": ""},
+        ):
+            with patch("pathlib.Path.exists", return_value=False):
+                with patch.dict(sys.modules, {"dotenv": None}):
+                    with self.assertRaises(ImproperlyConfigured):
+                        importlib.reload(sekyu_settings)
+
+        # Verify DEBUG defaults to False when DJANGO_DEBUG is unset
+        clean_env = os.environ.copy()
+        clean_env.pop("DJANGO_DEBUG", None)
+        clean_env["DB_ENGINE"] = "django.db.backends.postgresql"
+        clean_env["DJANGO_SECRET_KEY"] = "test-env-secret-key-for-settings-check"
+        with patch.dict(os.environ, clean_env, clear=True):
+            with patch("pathlib.Path.exists", return_value=False):
+                with patch.dict(sys.modules, {"dotenv": None}):
+                    importlib.reload(sekyu_settings)
+                    self.assertFalse(sekyu_settings.DEBUG)
+
         # Restore clean module state
         with patch.dict(os.environ, {"DB_ENGINE": "django.db.backends.postgresql"}):
             importlib.reload(sekyu_settings)
@@ -109,6 +130,7 @@ class ProjectConfigurationAndStructureTests(TestCase):
 
         template_files = [
             "403.html",
+            "404.html",
             "registration/login.html",
             "registration/signup.html",
             "accounts/profile.html",
@@ -131,6 +153,12 @@ class ProjectConfigurationAndStructureTests(TestCase):
             text = (base_dir / "templates" / rel_path).read_text(encoding="utf-8")
             self.assertIn('{% extends "base.html" %}', text)
             self.assertNotRegex(text, r"\{\{\s*form(\.as_p|\.as_table|\.as_ul)?\s*\}\}")
+            self.assertNotIn("|safe", text)
+
+        # Standalone 500 error page exists with zero template/user dependencies
+        template_500 = (base_dir / "templates" / "500.html").read_text(encoding="utf-8")
+        self.assertIn("HTTP 500", template_500)
+        self.assertNotIn("|safe", template_500)
 
         # Verify Bootstrap form-control styling on rendered forms
         client = Client()
@@ -159,3 +187,52 @@ class ProjectConfigurationAndStructureTests(TestCase):
         self.assertEqual(client.get("/admin/").status_code, 200)
 
         call_command("check")
+
+    def test_custom_error_pages_403_404_and_500_when_debug_false(self):
+        from django.test import RequestFactory, override_settings
+        from django.views.defaults import permission_denied, server_error
+
+        client = Client()
+        with override_settings(DEBUG=False, ALLOWED_HOSTS=["testserver", "localhost", "127.0.0.1"]):
+            # Anonymous 404 renders custom 404.html without Django debug traceback
+            anon_404 = client.get("/nonexistent-sekyu-route/")
+            self.assertEqual(anon_404.status_code, 404)
+            self.assertContains(anon_404, "Page or Record Not Found", status_code=404)
+            self.assertContains(anon_404, "Return to Sign In", status_code=404)
+            self.assertNotContains(anon_404, "Using the URLconf defined in", status_code=404)
+
+            # Authenticated 404 shows dashboard link
+            user = CustomUser.objects.create_user(
+                username="err_page_res",
+                email="errpage@sekyu.ph",
+                password="SecurePassword123!",
+                role=CustomUser.Role.RESIDENT,
+            )
+            client.force_login(user)
+            auth_404 = client.get("/passes/999999/")
+            self.assertEqual(auth_404.status_code, 404)
+            self.assertContains(auth_404, "Page or Record Not Found", status_code=404)
+            self.assertContains(auth_404, "Return to My Dashboard", status_code=404)
+
+            # Anonymous 403 renders custom 403.html with Sign In link
+            rf = RequestFactory()
+            req_403 = rf.get("/dashboard/admin/")
+            from django.contrib.auth.models import AnonymousUser
+
+            req_403.user = AnonymousUser()
+            resp_403 = permission_denied(req_403, exception=Exception("Denied"))
+            self.assertEqual(resp_403.status_code, 403)
+            self.assertIn("Sign In", resp_403.content.decode("utf-8"))
+
+            # Server 500 renders standalone custom 500.html without traceback
+            req_500 = rf.get("/trigger-500/")
+            resp_500 = server_error(req_500)
+            self.assertEqual(resp_500.status_code, 500)
+            html_500 = resp_500.content.decode("utf-8")
+            self.assertIn("Unexpected Server Error", html_500)
+            self.assertNotIn("Traceback", html_500)
+
+        # Security headers & cookie settings enforced
+        self.assertEqual(settings.X_FRAME_OPTIONS, "DENY")
+        self.assertTrue(settings.SECURE_CONTENT_TYPE_NOSNIFF)
+        self.assertTrue(settings.SESSION_COOKIE_HTTPONLY)

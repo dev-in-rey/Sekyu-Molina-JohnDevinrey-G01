@@ -647,3 +647,240 @@ class VisitorPassAndGuardViewsTests(TestCase):
         )
         self.assertRedirects(prot_del, reverse("pass_detail", kwargs={"pk": self.pass_a.pk}))
         self.assertTrue(VisitorPass.objects.filter(pk=self.pass_a.pk).exists())
+
+
+class VisitorPassHardeningTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.resident_a = CustomUser.objects.create_user(
+            username="p_harden_a",
+            email="pharden.a@sekyu.ph",
+            password="SecurePassword123!",
+            first_name="Maria",
+            last_name="Santos",
+            role=CustomUser.Role.RESIDENT,
+            is_approved=True,
+        )
+        self.resident_b = CustomUser.objects.create_user(
+            username="p_harden_b",
+            email="pharden.b@sekyu.ph",
+            password="SecurePassword123!",
+            first_name="Pedro",
+            last_name="Reyes",
+            role=CustomUser.Role.RESIDENT,
+            is_approved=True,
+        )
+        self.guard = CustomUser.objects.create_user(
+            username="p_harden_guard",
+            email="pharden.guard@sekyu.ph",
+            password="SecurePassword123!",
+            role=CustomUser.Role.GUARD,
+        )
+        self.hh_a = Household.objects.create(
+            user=self.resident_a,
+            block_number=6,
+            lot_number=14,
+            street_name="Narra Street",
+        )
+        self.hh_b = Household.objects.create(
+            user=self.resident_b,
+            block_number=6,
+            lot_number=15,
+            street_name="Narra Street",
+        )
+        now = timezone.now()
+        self.pass_a = VisitorPass.objects.create(
+            household=self.hh_a,
+            visitor_name="Courier Guest",
+            access_pin="7391",
+            valid_from=now - timedelta(minutes=10),
+            valid_until=now + timedelta(hours=3),
+            status=VisitorPass.Status.ACTIVE,
+        )
+
+    def test_create_visitor_pass_valid_input(self):
+        self.client.force_login(self.resident_a)
+        now = timezone.localtime(timezone.now()).replace(second=0, microsecond=0)
+        resp = self.client.post(
+            reverse("pass_create"),
+            {
+                "household": self.hh_a.pk,
+                "visitor_name": "Elena Cruz",
+                "visitor_phone": "+63 917 444 5555",
+                "visitor_type": VisitorPass.VisitorType.GUEST,
+                "valid_from": now.strftime("%Y-%m-%dT%H:%M"),
+                "valid_until": (now + timedelta(hours=4)).strftime("%Y-%m-%dT%H:%M"),
+            },
+            follow=True,
+        )
+        created = VisitorPass.objects.get(visitor_name="Elena Cruz")
+        self.assertRedirects(resp, reverse("pass_detail", kwargs={"pk": created.pk}))
+        self.assertEqual(len(created.access_pin), 4)
+        self.assertTrue(created.access_pin.isdigit())
+
+    def test_create_visitor_pass_rejects_past_dates_short_name_and_no_raw_constraint_leak(self):
+        self.client.force_login(self.resident_a)
+        now = timezone.localtime(timezone.now()).replace(second=0, microsecond=0)
+
+        # Past valid_until & backdated valid_from rejected cleanly
+        past_resp = self.client.post(
+            reverse("pass_create"),
+            {
+                "household": self.hh_a.pk,
+                "visitor_name": "Past Visitor",
+                "visitor_type": VisitorPass.VisitorType.GUEST,
+                "valid_from": (now - timedelta(hours=3)).strftime("%Y-%m-%dT%H:%M"),
+                "valid_until": (now - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M"),
+            },
+        )
+        self.assertEqual(past_resp.status_code, 200)
+        self.assertContains(past_resp, "must be in the future")
+        self.assertContains(past_resp, "cannot be set in the past")
+        self.assertNotContains(past_resp, "visitor_passes_valid_window_check")
+
+        # Inverted window (valid_until <= valid_from) never leaks raw DB constraint name
+        inv_resp = self.client.post(
+            reverse("pass_create"),
+            {
+                "household": self.hh_a.pk,
+                "visitor_name": "Inverted Guest",
+                "visitor_type": VisitorPass.VisitorType.GUEST,
+                "valid_from": (now + timedelta(hours=4)).strftime("%Y-%m-%dT%H:%M"),
+                "valid_until": (now + timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M"),
+            },
+        )
+        self.assertEqual(inv_resp.status_code, 200)
+        self.assertContains(inv_resp, "must be later than the start time (Valid From) (BR-09)")
+        self.assertNotContains(inv_resp, "visitor_passes_valid_window_check")
+
+        # Short visitor name check in clean_visitor_name
+        short_form = VisitorPassForm(user=self.resident_a, data={"visitor_name": "X"})
+        self.assertFalse(short_form.is_valid())
+        short_form.cleaned_data = {"visitor_name": "X"}
+        with self.assertRaises(Exception):
+            short_form.clean_visitor_name()
+
+    def test_cannot_issue_pass_for_other_users_household_or_tamper_pass_id(self):
+        self.client.force_login(self.resident_b)
+        now = timezone.localtime(timezone.now()).replace(second=0, microsecond=0)
+
+        # Submitting Resident A's household ID in form is rejected
+        resp = self.client.post(
+            reverse("pass_create"),
+            {
+                "household": self.hh_a.pk,
+                "visitor_name": "IDOR Guest",
+                "visitor_type": VisitorPass.VisitorType.GUEST,
+                "valid_from": now.strftime("%Y-%m-%dT%H:%M"),
+                "valid_until": (now + timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M"),
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertFalse(VisitorPass.objects.filter(visitor_name="IDOR Guest").exists())
+
+        # Direct clean_household defense-in-depth check
+        idor_form = VisitorPassForm(user=self.resident_b)
+        idor_form.cleaned_data = {"household": self.hh_a}
+        with self.assertRaises(Exception):
+            idor_form.clean_household()
+
+        # Accessing Resident A's pass by URL ID returns 403
+        self.assertEqual(
+            self.client.get(reverse("pass_detail", kwargs={"pk": self.pass_a.pk})).status_code,
+            403,
+        )
+        self.assertEqual(
+            self.client.post(reverse("pass_revoke", kwargs={"pk": self.pass_a.pk})).status_code,
+            403,
+        )
+
+    def test_pass_post_only_actions_reject_get_and_require_csrf(self):
+        self.client.force_login(self.resident_a)
+        self.assertEqual(
+            self.client.get(reverse("pass_revoke", kwargs={"pk": self.pass_a.pk})).status_code,
+            405,
+        )
+
+        log = GateAccessLog.objects.create(
+            guard_user=self.guard,
+            visitor_pass=self.pass_a,
+            household=self.hh_a,
+            visitor_name=self.pass_a.visitor_name,
+            verification_status=GateAccessLog.VerificationStatus.GRANTED,
+        )
+        self.client.force_login(self.guard)
+        self.assertEqual(
+            self.client.get(reverse("record_gate_exit", kwargs={"pk": log.pk})).status_code,
+            405,
+        )
+
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.guard)
+        self.assertEqual(
+            csrf_client.post(reverse("guard_pass_validate"), {"access_pin": "7391"}).status_code,
+            403,
+        )
+        self.assertEqual(
+            csrf_client.post(reverse("record_gate_exit", kwargs={"pk": log.pk})).status_code,
+            403,
+        )
+
+    def test_guard_pin_validation_uses_prg_and_prevents_duplicate_logs_on_refresh(self):
+        self.client.force_login(self.guard)
+        post_resp = self.client.post(
+            reverse("guard_pass_validate"),
+            {"access_pin": "7391", "remarks": "Gate check ok"},
+        )
+        # Strict PRG: POST responds with 302 Redirect
+        self.assertEqual(post_resp.status_code, 302)
+        self.assertEqual(post_resp.url, reverse("guard_pass_validate"))
+        self.assertEqual(GateAccessLog.objects.filter(visitor_pass=self.pass_a).count(), 1)
+
+        # First GET displays verdict banner once and clears session flash
+        first_get = self.client.get(reverse("guard_pass_validate"))
+        self.assertEqual(first_get.status_code, 200)
+        self.assertContains(first_get, "GATE CLEARANCE GRANTED")
+
+        # Refreshing the page (second GET) does NOT replay verdict or duplicate gate logs
+        second_get = self.client.get(reverse("guard_pass_validate"))
+        self.assertEqual(second_get.status_code, 200)
+        self.assertNotContains(second_get, "GATE CLEARANCE GRANTED")
+        self.assertEqual(GateAccessLog.objects.filter(visitor_pass=self.pass_a).count(), 1)
+
+    def test_pass_list_bulk_expiration_avoids_n_plus_one_updates(self):
+        now = timezone.now()
+        for idx in range(5):
+            VisitorPass.objects.create(
+                household=self.hh_a,
+                visitor_name=f"Expired Guest {idx}",
+                valid_from=now - timedelta(hours=5),
+                valid_until=now - timedelta(hours=1),
+                status=VisitorPass.Status.ACTIVE,
+            )
+        self.client.force_login(self.resident_a)
+        with self.assertNumQueries(6):
+            resp = self.client.get(reverse("pass_list"))
+            self.assertEqual(resp.status_code, 200)
+        self.assertEqual(
+            VisitorPass.objects.filter(
+                household=self.hh_a, status=VisitorPass.Status.EXPIRED
+            ).count(),
+            5,
+        )
+
+    def test_invalid_pass_and_exit_ids_return_404(self):
+        self.client.force_login(self.resident_a)
+        for name in ("pass_detail", "pass_edit", "pass_delete"):
+            self.assertEqual(
+                self.client.get(reverse(name, kwargs={"pk": 999999})).status_code,
+                404,
+            )
+        self.assertEqual(
+            self.client.post(reverse("pass_revoke", kwargs={"pk": 999999})).status_code,
+            404,
+        )
+        self.client.force_login(self.guard)
+        self.assertEqual(
+            self.client.post(reverse("record_gate_exit", kwargs={"pk": 999999})).status_code,
+            404,
+        )
