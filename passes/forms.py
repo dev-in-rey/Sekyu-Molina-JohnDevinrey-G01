@@ -12,6 +12,7 @@ from .models import VisitorPass
 class VisitorPassForm(BootstrapFormMixin, forms.ModelForm):
     visitor_name = forms.CharField(
         max_length=100,
+        min_length=2,
         required=True,
         label="Visitor Full Name",
         widget=forms.TextInput(
@@ -90,6 +91,8 @@ class VisitorPassForm(BootstrapFormMixin, forms.ModelForm):
         name = " ".join(self.cleaned_data.get("visitor_name", "").strip().split())
         if not name:
             raise ValidationError("Visitor full name is required.")
+        if len(name) < 2:
+            raise ValidationError("Visitor full name must be at least 2 characters long.")
         return name
 
     def clean_visitor_phone(self):
@@ -106,6 +109,10 @@ class VisitorPassForm(BootstrapFormMixin, forms.ModelForm):
             raise ValidationError(
                 "Your resident account must be approved by an HOA Administrator before generating visitor passes (BR-13)."
             )
+        if self.user is not None and household and household.user_id != self.user.id:
+            raise ValidationError(
+                "You can only generate visitor passes for your own registered household units."
+            )
         if household and not household.is_verified_for_passes:
             raise ValidationError(
                 "Visitor passes cannot be generated for a household unit that is not verified or not in Good Standing with the HOA (BR-13)."
@@ -116,11 +123,30 @@ class VisitorPassForm(BootstrapFormMixin, forms.ModelForm):
         cleaned_data = super().clean()
         valid_from = cleaned_data.get("valid_from")
         valid_until = cleaned_data.get("valid_until")
+        now = timezone.now()
         if valid_from and valid_until and valid_until <= valid_from:
-            raise ValidationError(
-                "Scheduled expiration time (Valid Until) must be later than the start time (Valid From) (BR-09)."
+            self.add_error(
+                None,
+                "Scheduled expiration time (Valid Until) must be later than the start time (Valid From) (BR-09).",
+            )
+        if valid_until and valid_until <= now:
+            self.add_error(
+                "valid_until",
+                "Scheduled expiration time (Valid Until) must be in the future.",
+            )
+        if not self.instance.pk and valid_from and valid_from < now - timedelta(minutes=15):
+            self.add_error(
+                "valid_from",
+                "Start time (Valid From) cannot be set in the past.",
             )
         return cleaned_data
+
+    def _post_clean(self):
+        # Prevent Django from appending raw DB check constraint names when
+        # form validation has already flagged an invalid window or field.
+        if self.errors:
+            return
+        super()._post_clean()
 
 
 class GuardPinValidationForm(BootstrapFormMixin, forms.Form):

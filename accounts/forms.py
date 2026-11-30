@@ -1,7 +1,11 @@
+import re
 from django import forms
 from django.contrib.auth.forms import UserCreationForm, AuthenticationForm
 from django.core.exceptions import ValidationError
 from .models import CustomUser
+
+PHONE_NUMBER_REGEX = re.compile(r"^[0-9+\-\s()]{7,20}$")
+MAX_PROFILE_PHOTO_BYTES = 5 * 1024 * 1024  # 5 MB
 
 
 class BootstrapFormMixin:
@@ -78,6 +82,26 @@ class CustomerUserCreationForm(BootstrapFormMixin, UserCreationForm):
         super().__init__(*args, **kwargs)
         self._apply_bootstrap_classes()
 
+    def clean_first_name(self):
+        first_name = " ".join(self.cleaned_data.get("first_name", "").strip().split())
+        if not first_name:
+            raise ValidationError("First name is required.")
+        return first_name
+
+    def clean_last_name(self):
+        last_name = " ".join(self.cleaned_data.get("last_name", "").strip().split())
+        if not last_name:
+            raise ValidationError("Last name is required.")
+        return last_name
+
+    def clean_phone_number(self):
+        phone = (self.cleaned_data.get("phone_number") or "").strip()
+        if not phone or not PHONE_NUMBER_REGEX.fullmatch(phone):
+            raise ValidationError(
+                "Enter a valid contact phone number (7 to 20 digits, +, -, spaces, or parentheses)."
+            )
+        return phone
+
     def clean_email(self):
         email = self.cleaned_data.get("email", "").strip().lower()
         if not email:
@@ -118,6 +142,32 @@ class ProfileUpdateForm(BootstrapFormMixin, forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._apply_bootstrap_classes()
+
+    def clean_first_name(self):
+        first_name = " ".join(self.cleaned_data.get("first_name", "").strip().split())
+        if not first_name:
+            raise ValidationError("First name is required.")
+        return first_name
+
+    def clean_last_name(self):
+        last_name = " ".join(self.cleaned_data.get("last_name", "").strip().split())
+        if not last_name:
+            raise ValidationError("Last name is required.")
+        return last_name
+
+    def clean_phone_number(self):
+        phone = (self.cleaned_data.get("phone_number") or "").strip()
+        if phone and not PHONE_NUMBER_REGEX.fullmatch(phone):
+            raise ValidationError(
+                "Enter a valid contact phone number (7 to 20 digits, +, -, spaces, or parentheses)."
+            )
+        return phone
+
+    def clean_profile_photo(self):
+        photo = self.cleaned_data.get("profile_photo")
+        if photo and getattr(photo, "size", 0) > MAX_PROFILE_PHOTO_BYTES:
+            raise ValidationError("Profile photo file size must not exceed 5 MB.")
+        return photo
 
     def clean_email(self):
         email = self.cleaned_data.get("email", "").strip().lower()

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sekyu — Server Error (500)</title>
+    <style>
+        :root {
+            --sk-navy: #0f172a;
+            --sk-crimson: #dc2626;
+            --sk-border: #e2e8f0;
+            --sk-bg: #f8fafc;
+            --sk-muted: #475569;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            background: var(--sk-bg);
+            color: var(--sk-navy);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        .card {
+            width: 100%;
+            max-width: 540px;
+            background: #ffffff;
+            border: 1px solid var(--sk-border);
+            border-radius: 14px;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 1.25rem 1.5rem;
+            background: rgba(220, 38, 38, 0.08);
+            border-bottom: 1px solid rgba(220, 38, 38, 0.2);
+        }
+        .eyebrow {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--sk-crimson);
+            margin-bottom: 0.25rem;
+        }
+        h1 {
+            margin: 0;
+            font-size: 1.3rem;
+            color: var(--sk-navy);
+        }
+        .card-body {
+            padding: 1.5rem;
+        }
+        p {
+            margin: 0 0 1.25rem;
+            line-height: 1.6;
+            color: var(--sk-muted);
+            font-size: 0.95rem;
+        }
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+        }
+        .btn {
+            display: inline-block;
+            padding: 0.55rem 1rem;
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .btn-primary {
+            background: var(--sk-navy);
+            color: #ffffff;
+        }
+        .btn-outline {
+            border: 1px solid var(--sk-border);
+            color: var(--sk-navy);
+            background: #ffffff;
+        }
+        .footer {
+            padding: 0.85rem 1.5rem;
+            border-top: 1px solid var(--sk-border);
+            font-size: 0.8rem;
+            color: var(--sk-muted);
+            background: #fcfcfd;
+        }
+    </style>
+</head>
+<body>
+    <main class="card" role="main">
+        <div class="card-header">
+            <div class="eyebrow">System Protection &middot; HTTP 500</div>
+            <h1>Unexpected Server Error</h1>
+        </div>
+        <div class="card-body">
+            <p>
+                Sekyu encountered an unexpected error while processing your request.
+                No technical details were exposed to protect community security data.
+                Please try again in a moment or return to your portal.
+            </p>
+            <div class="actions">
+                <a href="/" class="btn btn-primary">Return to Sekyu Home</a>
+                <a href="/accounts/login/" class="btn btn-outline">Sign In</a>
+            </div>
+        </div>
+        <div class="footer">
+            Sekyu &middot; Smart Gate Access &amp; Community Security System
+        </div>
+    </main>
+</body>
+</html>
