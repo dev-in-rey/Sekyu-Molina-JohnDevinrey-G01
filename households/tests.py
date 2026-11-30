@@ -329,3 +329,132 @@ class HouseholdViewsAndRoleIsolationTests(TestCase):
         Household.objects.all().delete()
         empty_admin = self.client.get(reverse("admin_household_list"))
         self.assertContains(empty_admin, "No household units registered yet")
+
+
+class HouseholdHardeningTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.resident_a = CustomUser.objects.create_user(
+            username="harden_res_a",
+            email="harden.a@sekyu.ph",
+            password="SecurePassword123!",
+            first_name="Maria",
+            last_name="Santos",
+            role=CustomUser.Role.RESIDENT,
+            is_approved=True,
+        )
+        self.resident_b = CustomUser.objects.create_user(
+            username="harden_res_b",
+            email="harden.b@sekyu.ph",
+            password="SecurePassword123!",
+            first_name="Pedro",
+            last_name="Reyes",
+            role=CustomUser.Role.RESIDENT,
+            is_approved=True,
+        )
+        self.admin = CustomUser.objects.create_user(
+            username="harden_admin",
+            email="harden.admin@sekyu.ph",
+            password="SecurePassword123!",
+            role=CustomUser.Role.ADMIN,
+        )
+        self.hh_a = Household.objects.create(
+            user=self.resident_a,
+            block_number=5,
+            lot_number=12,
+            street_name="Narra Street",
+        )
+
+    def test_create_household_valid_input(self):
+        self.client.force_login(self.resident_a)
+        resp = self.client.post(
+            reverse("household_create"),
+            {"block_number": 8, "lot_number": 3, "street_name": "  St. Jude Ave.  "},
+            follow=True,
+        )
+        self.assertRedirects(resp, reverse("household_list"))
+        created = Household.objects.get(user=self.resident_a, block_number=8, lot_number=3)
+        self.assertEqual(created.street_name, "St. Jude Ave.")
+        self.assertContains(resp, "Household unit registered successfully!")
+
+    def test_create_household_rejects_invalid_street_and_duplicate_without_raw_db_error(self):
+        self.client.force_login(self.resident_a)
+
+        # Too short & invalid characters rejected server-side
+        short_form = HouseholdForm(
+            data={"block_number": 1, "lot_number": 1, "street_name": "A"}
+        )
+        self.assertFalse(short_form.is_valid())
+        self.assertIn("street_name", short_form.errors)
+        short_form.cleaned_data = {"street_name": "A"}
+        with self.assertRaises(Exception):
+            short_form.clean_street_name()
+
+        xss_resp = self.client.post(
+            reverse("household_create"),
+            {"block_number": 1, "lot_number": 2, "street_name": "<script>alert(1)</script>"},
+        )
+        self.assertEqual(xss_resp.status_code, 200)
+        self.assertContains(xss_resp, "Street name contains invalid characters")
+
+        # Duplicate household shows only clean BR-04 message (no duplicate default Django unique error)
+        dup_resp = self.client.post(
+            reverse("household_create"),
+            {"block_number": 5, "lot_number": 12, "street_name": "narra street"},
+        )
+        self.assertEqual(dup_resp.status_code, 200)
+        self.assertContains(dup_resp, "already registered in the subdivision (BR-04)")
+        self.assertNotContains(dup_resp, "Household with this Block number")
+        self.assertNotContains(dup_resp, "Constraint")
+
+    def test_household_concurrent_integrity_error_handled_gracefully(self):
+        self.client.force_login(self.resident_a)
+        with patch.object(Household, "save", side_effect=IntegrityError("duplicate key")):
+            create_resp = self.client.post(
+                reverse("household_create"),
+                {"block_number": 11, "lot_number": 4, "street_name": "Mahogany Street"},
+            )
+            self.assertEqual(create_resp.status_code, 200)
+            self.assertContains(create_resp, "already registered in the subdivision (BR-04)")
+
+            edit_resp = self.client.post(
+                reverse("household_edit", kwargs={"pk": self.hh_a.pk}),
+                {"block_number": 5, "lot_number": 13, "street_name": "Narra Street"},
+            )
+            self.assertEqual(edit_resp.status_code, 200)
+            self.assertContains(edit_resp, "already registered in the subdivision (BR-04)")
+
+    def test_household_post_only_status_rejects_get_and_enforces_csrf(self):
+        self.client.force_login(self.admin)
+        status_url = reverse("manage_household_status", kwargs={"pk": self.hh_a.pk})
+        self.assertEqual(self.client.get(status_url).status_code, 405)
+
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.resident_a)
+        self.assertEqual(
+            csrf_client.post(
+                reverse("household_create"),
+                {"block_number": 9, "lot_number": 9, "street_name": "Ipil Street"},
+            ).status_code,
+            403,
+        )
+        self.assertEqual(
+            csrf_client.post(
+                reverse("household_delete", kwargs={"pk": self.hh_a.pk})
+            ).status_code,
+            403,
+        )
+
+    def test_household_list_uses_select_related_without_n_plus_one(self):
+        for lot in range(20, 26):
+            Household.objects.create(
+                user=self.resident_a,
+                block_number=9,
+                lot_number=lot,
+                street_name="Talisay Road",
+            )
+        self.client.force_login(self.resident_a)
+        with self.assertNumQueries(3):
+            resp = self.client.get(reverse("household_list"))
+            self.assertEqual(resp.status_code, 200)
+            self.assertContains(resp, "Talisay Road")
