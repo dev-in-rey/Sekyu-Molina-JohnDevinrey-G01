@@ -1,6 +1,8 @@
 from django.contrib import messages
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied
+from django.db import IntegrityError, transaction
+from django.db.models import Count, Q
 from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse_lazy
@@ -20,8 +22,10 @@ class HouseholdListView(RoleRequiredMixin, ListView):
     required_role = CustomUser.Role.RESIDENT
 
     def get_queryset(self):
-        return Household.objects.filter(user=self.request.user).order_by(
-            "block_number", "lot_number", "street_name"
+        return (
+            Household.objects.select_related("user")
+            .filter(user=self.request.user)
+            .order_by("block_number", "lot_number", "street_name")
         )
 
 
@@ -35,7 +39,15 @@ class HouseholdCreateView(RoleRequiredMixin, SuccessMessageMixin, CreateView):
 
     def form_valid(self, form):
         form.instance.user = self.request.user
-        return super().form_valid(form)
+        try:
+            with transaction.atomic():
+                return super().form_valid(form)
+        except IntegrityError:
+            form.add_error(
+                None,
+                "A household unit with this Block, Lot, and Street Name is already registered in the subdivision (BR-04).",
+            )
+            return self.form_invalid(form)
 
     def form_invalid(self, form):
         messages.error(
@@ -58,6 +70,17 @@ class HouseholdUpdateView(RoleRequiredMixin, SuccessMessageMixin, UpdateView):
         if household.user_id != self.request.user.id:
             raise PermissionDenied("You can only modify your own household records.")
         return household
+
+    def form_valid(self, form):
+        try:
+            with transaction.atomic():
+                return super().form_valid(form)
+        except IntegrityError:
+            form.add_error(
+                None,
+                "A household unit with this Block, Lot, and Street Name is already registered in the subdivision (BR-04).",
+            )
+            return self.form_invalid(form)
 
     def form_invalid(self, form):
         messages.error(
@@ -84,7 +107,8 @@ class HouseholdDeleteView(RoleRequiredMixin, DeleteView):
         self.object = self.get_object()
         unit_label = self.object.unit_label
         try:
-            self.object.delete()
+            with transaction.atomic():
+                self.object.delete()
             messages.success(
                 request,
                 f"Household unit '{unit_label}' has been removed from your profile.",
@@ -110,17 +134,19 @@ class AdminHouseholdListView(RoleRequiredMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        qs = context["households"]
-        context["total_households"] = qs.count()
-        context["good_standing_count"] = qs.filter(
-            hoa_status=Household.HoaStatus.GOOD_STANDING
-        ).count()
-        context["delinquent_count"] = qs.filter(
-            hoa_status=Household.HoaStatus.DELINQUENT
-        ).count()
-        context["inactive_count"] = qs.filter(
-            hoa_status=Household.HoaStatus.INACTIVE
-        ).count()
+        counts = Household.objects.aggregate(
+            total_households=Count("id"),
+            good_standing_count=Count(
+                "id", filter=Q(hoa_status=Household.HoaStatus.GOOD_STANDING)
+            ),
+            delinquent_count=Count(
+                "id", filter=Q(hoa_status=Household.HoaStatus.DELINQUENT)
+            ),
+            inactive_count=Count(
+                "id", filter=Q(hoa_status=Household.HoaStatus.INACTIVE)
+            ),
+        )
+        context.update(counts)
         context["hoa_status_choices"] = Household.HoaStatus.choices
         return context
 
@@ -129,15 +155,16 @@ class ManageHouseholdStatusView(RoleRequiredMixin, View):
     required_role = CustomUser.Role.ADMIN
 
     def post(self, request, pk, *args, **kwargs):
-        household = get_object_or_404(Household, pk=pk)
         new_status = request.POST.get("hoa_status", "").strip()
         valid_statuses = {choice[0] for choice in Household.HoaStatus.choices}
-        if new_status not in valid_statuses:
-            messages.error(request, "Invalid HOA standing status selected.")
-            return redirect("admin_household_list")
+        with transaction.atomic():
+            household = get_object_or_404(Household.objects.select_for_update(), pk=pk)
+            if new_status not in valid_statuses:
+                messages.error(request, "Invalid HOA standing status selected.")
+                return redirect("admin_household_list")
 
-        household.hoa_status = new_status
-        household.save(update_fields=["hoa_status"])
+            household.hoa_status = new_status
+            household.save(update_fields=["hoa_status"])
         messages.success(
             request,
             f"HOA standing for '{household.unit_label}' updated to {household.get_hoa_status_display()}.",

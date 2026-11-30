@@ -64,24 +64,24 @@ class HouseholdModelAndFormTests(TestCase):
         )
         self.assertFalse(pending_hh.is_verified_for_passes)
 
-        # Empty street branch in save()
-        empty_street_hh = Household(
-            user=self.resident_approved,
-            block_number=9,
-            lot_number=9,
-            street_name="",
-        )
-        empty_street_hh.save()
-        self.assertEqual(empty_street_hh.street_name, "")
+        # Empty street violates non-empty DB check constraint
+        with self.assertRaises(IntegrityError):
+            with transaction.atomic():
+                Household.objects.create(
+                    user=self.resident_approved,
+                    block_number=9,
+                    lot_number=9,
+                    street_name="",
+                )
 
-        # Duplicate block, lot, street violates UniqueConstraint (BR-04)
+        # Case-insensitive duplicate block, lot, street violates UniqueConstraint (BR-04)
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 Household.objects.create(
                     user=self.resident_pending,
                     block_number=5,
                     lot_number=12,
-                    street_name="Narra Street",
+                    street_name="narra street",
                 )
 
         # User deletion is blocked by PROTECT (BR-05)

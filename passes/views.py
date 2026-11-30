@@ -3,7 +3,7 @@ from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
@@ -25,12 +25,9 @@ class VisitorPassListView(RoleRequiredMixin, ListView):
     required_role = CustomUser.Role.RESIDENT
 
     def get_queryset(self):
-        qs = VisitorPass.objects.select_related("household").filter(
-            household__user=self.request.user
-        )
-        now = timezone.now()
-        for pass_obj in qs:
-            pass_obj.refresh_expiration(now=now)
+        base_qs = VisitorPass.objects.filter(household__user=self.request.user)
+        VisitorPass.expire_elapsed(queryset=base_qs)
+        qs = base_qs.select_related("household")
         status_filter = self.request.GET.get("status", "").strip().upper()
         valid_statuses = {choice[0] for choice in VisitorPass.Status.choices}
         if status_filter in valid_statuses:
@@ -76,7 +73,8 @@ class VisitorPassCreateView(RoleRequiredMixin, CreateView):
             form.instance.status = VisitorPass.Status.PENDING
         else:
             form.instance.status = VisitorPass.Status.ACTIVE
-        response = super().form_valid(form)
+        with transaction.atomic():
+            response = super().form_valid(form)
         messages.success(
             self.request,
             f"Digital visitor pass created for {self.object.visitor_name}! 4-Digit Gate PIN: {self.object.access_pin}",
@@ -126,17 +124,21 @@ class VisitorPassUpdateView(RoleRequiredMixin, SuccessMessageMixin, UpdateView):
     required_role = CustomUser.Role.RESIDENT
 
     def get_object(self, queryset=None):
+        if hasattr(self, "_cached_pass") and self._cached_pass is not None:
+            return self._cached_pass
         visitor_pass = get_object_or_404(
-            VisitorPass.objects.select_related("household"),
+            VisitorPass.objects.select_related("household", "household__user"),
             pk=self.kwargs["pk"],
         )
         if visitor_pass.household.user_id != self.request.user.id:
             raise PermissionDenied("You can only modify your own visitor passes.")
         visitor_pass.refresh_expiration()
+        self._cached_pass = visitor_pass
         return visitor_pass
 
     def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated and request.user.role == CustomUser.Role.RESIDENT:
+        self._cached_pass = None
+        if request.user.is_authenticated and request.user.is_active and request.user.role == CustomUser.Role.RESIDENT:
             obj = self.get_object()
             if obj.status not in (VisitorPass.Status.PENDING, VisitorPass.Status.ACTIVE):
                 messages.warning(
@@ -162,7 +164,8 @@ class VisitorPassUpdateView(RoleRequiredMixin, SuccessMessageMixin, UpdateView):
             form.instance.status = VisitorPass.Status.PENDING
         else:
             form.instance.status = VisitorPass.Status.ACTIVE
-        return super().form_valid(form)
+        with transaction.atomic():
+            return super().form_valid(form)
 
     def form_invalid(self, form):
         messages.error(
@@ -179,25 +182,26 @@ class VisitorPassRevokeView(RoleRequiredMixin, View):
     required_role = CustomUser.Role.RESIDENT
 
     def post(self, request, pk, *args, **kwargs):
-        visitor_pass = get_object_or_404(
-            VisitorPass.objects.select_related("household"),
-            pk=pk,
-        )
-        if visitor_pass.household.user_id != request.user.id:
-            raise PermissionDenied("You can only revoke your own visitor passes.")
-        visitor_pass.refresh_expiration()
-        if visitor_pass.status in (VisitorPass.Status.PENDING, VisitorPass.Status.ACTIVE):
-            visitor_pass.status = VisitorPass.Status.REVOKED
-            visitor_pass.save(update_fields=["status"])
-            messages.success(
-                request,
-                f"Visitor pass for '{visitor_pass.visitor_name}' (PIN {visitor_pass.access_pin}) has been revoked.",
+        with transaction.atomic():
+            visitor_pass = get_object_or_404(
+                VisitorPass.objects.select_for_update(of=("self",)).select_related("household"),
+                pk=pk,
             )
-        else:
-            messages.warning(
-                request,
-                f"Visitor pass cannot be revoked because its status is already {visitor_pass.get_status_display()}.",
-            )
+            if visitor_pass.household.user_id != request.user.id:
+                raise PermissionDenied("You can only revoke your own visitor passes.")
+            visitor_pass.refresh_expiration()
+            if visitor_pass.status in (VisitorPass.Status.PENDING, VisitorPass.Status.ACTIVE):
+                visitor_pass.status = VisitorPass.Status.REVOKED
+                visitor_pass.save(update_fields=["status"])
+                messages.success(
+                    request,
+                    f"Visitor pass for '{visitor_pass.visitor_name}' (PIN {visitor_pass.access_pin}) has been revoked.",
+                )
+            else:
+                messages.warning(
+                    request,
+                    f"Visitor pass cannot be revoked because its status is already {visitor_pass.get_status_display()}.",
+                )
         return redirect("pass_detail", pk=visitor_pass.pk)
 
 
@@ -222,7 +226,8 @@ class VisitorPassDeleteView(RoleRequiredMixin, DeleteView):
         visitor_name = self.object.visitor_name
         pin = self.object.access_pin
         try:
-            self.object.delete()
+            with transaction.atomic():
+                self.object.delete()
             messages.success(
                 request,
                 f"Visitor pass for '{visitor_name}' (PIN {pin}) has been deleted.",
@@ -239,6 +244,33 @@ class VisitorPassDeleteView(RoleRequiredMixin, DeleteView):
 class GuardPassValidateView(RoleRequiredMixin, View):
     template_name = "passes/guard_validate.html"
     required_role = CustomUser.Role.GUARD
+    SESSION_RESULT_KEY = "last_pin_validation_result"
+
+    def _hydrate_session_result(self, payload):
+        if not payload:
+            return None
+        result = {
+            "outcome": payload.get("outcome"),
+            "pin": payload.get("pin"),
+            "reason": payload.get("reason"),
+        }
+        pass_id = payload.get("visitor_pass_id")
+        if pass_id:
+            result["visitor_pass"] = (
+                VisitorPass.objects.select_related("household", "household__user")
+                .filter(pk=pass_id)
+                .first()
+            )
+        log_id = payload.get("log_id")
+        if log_id:
+            result["log"] = (
+                GateAccessLog.objects.select_related(
+                    "household", "visitor_pass", "guard_user"
+                )
+                .filter(pk=log_id)
+                .first()
+            )
+        return result
 
     def _get_context(self, form=None, validation_result=None):
         return {
@@ -254,7 +286,13 @@ class GuardPassValidateView(RoleRequiredMixin, View):
         }
 
     def get(self, request, *args, **kwargs):
-        return render(request, self.template_name, self._get_context())
+        raw_result = request.session.pop(self.SESSION_RESULT_KEY, None)
+        validation_result = self._hydrate_session_result(raw_result)
+        return render(
+            request,
+            self.template_name,
+            self._get_context(validation_result=validation_result),
+        )
 
     def post(self, request, *args, **kwargs):
         form = GuardPinValidationForm(request.POST)
@@ -268,40 +306,35 @@ class GuardPassValidateView(RoleRequiredMixin, View):
         pin = form.cleaned_data["access_pin"]
         remarks = (form.cleaned_data.get("remarks") or "").strip()
 
-        candidates = list(
-            VisitorPass.objects.select_related("household", "household__user")
-            .filter(access_pin=pin)
-            .order_by("-created_at")
-        )
-        if not candidates:
-            messages.error(
-                request,
-                f"Gate Clearance DENIED: No visitor pass found matching 4-digit PIN '{pin}'.",
-            )
-            return render(
-                request,
-                self.template_name,
-                self._get_context(
-                    form=GuardPinValidationForm(),
-                    validation_result={
-                        "outcome": "NOT_FOUND",
-                        "pin": pin,
-                        "reason": "No issued visitor pass matches this 4-digit security PIN.",
-                    },
-                ),
-            )
-
-        visitor_pass = next(
-            (
-                p
-                for p in candidates
-                if p.status in (VisitorPass.Status.ACTIVE, VisitorPass.Status.PENDING)
-            ),
-            candidates[0],
-        )
-
         now = timezone.now()
         with transaction.atomic():
+            candidates = list(
+                VisitorPass.objects.select_for_update(of=("self",))
+                .select_related("household", "household__user")
+                .filter(access_pin=pin)
+                .order_by("-created_at")
+            )
+            if not candidates:
+                messages.error(
+                    request,
+                    f"Gate Clearance DENIED: No visitor pass found matching 4-digit PIN '{pin}'.",
+                )
+                request.session[self.SESSION_RESULT_KEY] = {
+                    "outcome": "NOT_FOUND",
+                    "pin": pin,
+                    "reason": "No issued visitor pass matches this 4-digit security PIN.",
+                }
+                return redirect("guard_pass_validate")
+
+            visitor_pass = next(
+                (
+                    p
+                    for p in candidates
+                    if p.status in (VisitorPass.Status.ACTIVE, VisitorPass.Status.PENDING)
+                ),
+                candidates[0],
+            )
+
             if now >= visitor_pass.valid_until or visitor_pass.status == VisitorPass.Status.EXPIRED:
                 if visitor_pass.status != VisitorPass.Status.EXPIRED:
                     visitor_pass.status = VisitorPass.Status.EXPIRED
@@ -391,20 +424,14 @@ class GuardPassValidateView(RoleRequiredMixin, View):
                     f"Gate Clearance GRANTED for {visitor_pass.visitor_name} visiting {visitor_pass.household.unit_label}!",
                 )
 
-        return render(
-            request,
-            self.template_name,
-            self._get_context(
-                form=GuardPinValidationForm(),
-                validation_result={
-                    "outcome": log.verification_status,
-                    "pin": pin,
-                    "visitor_pass": visitor_pass,
-                    "log": log,
-                    "reason": reason,
-                },
-            ),
-        )
+        request.session[self.SESSION_RESULT_KEY] = {
+            "outcome": log.verification_status,
+            "pin": pin,
+            "visitor_pass_id": visitor_pass.pk,
+            "log_id": log.pk,
+            "reason": reason,
+        }
+        return redirect("guard_pass_validate")
 
 
 class GateAccessLogListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
@@ -415,6 +442,7 @@ class GateAccessLogListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
     def test_func(self):
         return bool(
             self.request.user.is_authenticated
+            and self.request.user.is_active
             and self.request.user.role in (CustomUser.Role.GUARD, CustomUser.Role.ADMIN)
         )
 
@@ -441,18 +469,25 @@ class GateAccessLogListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
-        all_logs = GateAccessLog.objects.all()
-        context["total_logs_count"] = all_logs.count()
-        context["granted_count"] = all_logs.filter(
-            verification_status=GateAccessLog.VerificationStatus.GRANTED
-        ).count()
-        context["denied_count"] = all_logs.filter(
-            verification_status=GateAccessLog.VerificationStatus.DENIED
-        ).count()
-        context["inside_count"] = all_logs.filter(
-            verification_status=GateAccessLog.VerificationStatus.GRANTED,
-            exit_timestamp__isnull=True,
-        ).count()
+        counts = GateAccessLog.objects.aggregate(
+            total_logs_count=Count("id"),
+            granted_count=Count(
+                "id",
+                filter=Q(verification_status=GateAccessLog.VerificationStatus.GRANTED),
+            ),
+            denied_count=Count(
+                "id",
+                filter=Q(verification_status=GateAccessLog.VerificationStatus.DENIED),
+            ),
+            inside_count=Count(
+                "id",
+                filter=Q(
+                    verification_status=GateAccessLog.VerificationStatus.GRANTED,
+                    exit_timestamp__isnull=True,
+                ),
+            ),
+        )
+        context.update(counts)
         context["selected_status"] = self.request.GET.get("status", "ALL").strip().upper()
         context["search_query"] = self.request.GET.get("q", "").strip()
         context["verification_choices"] = GateAccessLog.VerificationStatus.choices
@@ -463,23 +498,24 @@ class RecordGateExitView(RoleRequiredMixin, View):
     required_role = CustomUser.Role.GUARD
 
     def post(self, request, pk, *args, **kwargs):
-        log = get_object_or_404(GateAccessLog, pk=pk)
-        if log.verification_status != GateAccessLog.VerificationStatus.GRANTED:
-            messages.warning(
-                request,
-                "Exit timestamps can only be recorded for granted gate entries.",
-            )
-        elif log.exit_timestamp is not None:
-            messages.info(
-                request,
-                f"Departure for '{log.visitor_name}' was already recorded.",
-            )
-        else:
-            now = timezone.now()
-            log.exit_timestamp = now if now >= log.entry_timestamp else log.entry_timestamp
-            log.save(update_fields=["exit_timestamp"])
-            messages.success(
-                request,
-                f"Exit timestamp recorded for '{log.visitor_name}' (Log #{log.id}).",
-            )
+        with transaction.atomic():
+            log = get_object_or_404(GateAccessLog.objects.select_for_update(), pk=pk)
+            if log.verification_status != GateAccessLog.VerificationStatus.GRANTED:
+                messages.warning(
+                    request,
+                    "Exit timestamps can only be recorded for granted gate entries.",
+                )
+            elif log.exit_timestamp is not None:
+                messages.info(
+                    request,
+                    f"Departure for '{log.visitor_name}' was already recorded.",
+                )
+            else:
+                now = timezone.now()
+                log.exit_timestamp = now if now >= log.entry_timestamp else log.entry_timestamp
+                log.save(update_fields=["exit_timestamp"])
+                messages.success(
+                    request,
+                    f"Exit timestamp recorded for '{log.visitor_name}' (Log #{log.id}).",
+                )
         return redirect("gate_log_list")
