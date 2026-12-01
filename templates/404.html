@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Sekyu — Page Not Found (404){% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+    <div class="col-12 col-md-8 col-lg-6">
+        <div class="sk-card-elevated">
+            <div class="sk-card-header bg-warning bg-opacity-10 border-bottom border-warning border-opacity-25">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="sk-stat-icon sk-stat-icon-amber">
+                        <i class="bi bi-compass-fill"></i>
+                    </div>
+                    <div>
+                        <span class="text-uppercase fw-bold sk-text-amber d-block" style="font-size: 0.72rem; letter-spacing: 0.08em;">
+                            Resource Not Found &middot; HTTP 404
+                        </span>
+                        <h1 class="h4 mb-0">Page or Record Not Found</h1>
+                    </div>
+                </div>
+            </div>
+            <div class="sk-card-body">
+                <p class="text-secondary mb-4">
+                    The page, household unit, visitor pass, or security log you requested does not exist or may have been removed.
+                    Please check the URL or return to your Sekyu portal.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'dashboard' %}" class="btn btn-sekyu btn-sm">
+                            <i class="bi bi-house-door me-1"></i>Return to My Dashboard
+                        </a>
+                        <a href="{% url 'profile' %}" class="btn btn-outline-sekyu btn-sm">
+                            <i class="bi bi-person-vcard me-1"></i>My Profile
+                        </a>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-sekyu btn-sm">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Return to Sign In
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

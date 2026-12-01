@@ -53,6 +53,12 @@ It is powered by **Django Templates + Bootstrap 5 (via CDN)** on the frontend an
    - Logged-in users can view and update their own profile details (`first_name`, `last_name`, `email`, `phone_number`, and `profile_photo` image upload).
    - Locked to `request.user` (`ProfileView` and `ProfileUpdateView`); attempting to view or edit another user's profile ID returns **HTTP 403 Forbidden**.
 
+### Security & Reliability Hardening (Project Development 3)
+- **Server-Side Validation & Clean Errors:** All core feature and account forms enforce strict server-side validation (positive integers, minimum lengths, phone formats, 5 MB photo cap, no past expiration dates or backdated pass starts) without leaking duplicate or raw database constraint messages.
+- **Custom Error Pages (`403`, `404`, `500`):** Custom Sekyu-branded [403.html](templates/403.html), [404.html](templates/404.html), and standalone zero-dependency [500.html](templates/500.html) templates prevent Django debug/traceback pages when `DJANGO_DEBUG=False`.
+- **Access Control & Environment Secrets:** Every core view enforces login, active account status, role checks (`RoleRequiredMixin`), and record ownership checks (`403 Forbidden` on IDOR attempts); state-changing endpoints reject `GET` (`405 Method Not Allowed`) and enforce CSRF tokens; `DJANGO_SECRET_KEY` and `DJANGO_DEBUG` (defaulting to `False`) are loaded exclusively from `.env`; zero `|safe` filters and zero raw SQL queries are used in application code.
+- **Data Integrity & Concurrency:** Case-insensitive unique household constraint (`Lower("street_name")`), non-empty DB check constraints, `on_delete=PROTECT` across all foreign keys, `transaction.atomic()` with `select_for_update()` on state transitions, Post-Redirect-Get (PRG) on the guard PIN kiosk to prevent duplicate gate logs on refresh, and `select_related()` / bulk `expire_elapsed()` / `aggregate()` queries on list pages.
+
 ---
 
 ## Steps to Run the Project
@@ -112,19 +118,40 @@ python manage.py migrate
 python manage.py createsuperuser
 ```
 
-### 7. (Optional) Run the Test Suite & Code Coverage
-Run all unit/integration tests across `accounts`, `dashboard`, and `sekyu`, and measure Python + Django template coverage:
+### 7. Run the Development Server
 ```powershell
+python manage.py runserver
+```
+Open your browser and visit: **http://127.0.0.1:8000/**
+
+---
+
+## Running Automated Tests
+
+Ensure PostgreSQL is running and your `.env` credentials have permission to create and drop Django's temporary test database (`test_sekyu_db`).
+
+### Run the Full Test Suite
+```powershell
+cd sekyu\sekyu_project
+.\.venv\Scripts\Activate.ps1
 python manage.py test
+```
+
+For detailed per-test output:
+```powershell
+python manage.py test --verbosity=2
+```
+
+### Run Core Feature Tests Only
+```powershell
+python manage.py test households passes --verbosity=2
+```
+
+### Run with Branch & Template Coverage Report
+```powershell
 coverage erase
 coverage run manage.py test
 coverage report -m
 coverage html
 ```
-Open `htmlcov/index.html` in your browser to inspect line-by-line coverage.
-
-### 8. Run the Development Server
-```powershell
-python manage.py runserver
-```
-Open your browser and visit: **http://127.0.0.1:8000/**
+Open `htmlcov/index.html` in your browser to inspect line-by-line Python and Django template coverage (minimum threshold: 95%).

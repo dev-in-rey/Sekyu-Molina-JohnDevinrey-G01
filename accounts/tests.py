@@ -472,3 +472,59 @@ class AccountViewsAndTemplatesTests(TestCase):
         self.assertTrue(issubclass(SignUpView, SuccessMessageMixin))
         self.assertEqual(resolve(reverse("login")).func.view_class, CustomLoginView)
         self.assertEqual(resolve(reverse("logout")).func.view_class, CustomLogoutView)
+
+    def test_account_forms_hardening_phone_names_and_photo_size(self):
+        # Signup rejects invalid phone and whitespace-only names
+        bad_signup = CustomerUserCreationForm(
+            data={
+                "username": "bad_phone_user",
+                "email": "badphone@sekyu.ph",
+                "first_name": "   ",
+                "last_name": "   ",
+                "phone_number": "abc-not-phone!",
+                "password1": "StrongGatePass123!@#",
+                "password2": "StrongGatePass123!@#",
+            }
+        )
+        self.assertFalse(bad_signup.is_valid())
+        self.assertIn("first_name", bad_signup.errors)
+        self.assertIn("last_name", bad_signup.errors)
+        self.assertIn("phone_number", bad_signup.errors)
+        bad_signup.cleaned_data = {"first_name": "  ", "last_name": "  ", "phone_number": "bad"}
+        with self.assertRaises(Exception):
+            bad_signup.clean_first_name()
+        with self.assertRaises(Exception):
+            bad_signup.clean_last_name()
+        with self.assertRaises(Exception):
+            bad_signup.clean_phone_number()
+
+        # Profile update rejects invalid phone, whitespace names, and oversized (>5 MB) photo
+        bad_profile = ProfileUpdateForm(
+            instance=self.resident_a,
+            data={
+                "first_name": "   ",
+                "last_name": "   ",
+                "email": self.resident_a.email,
+                "phone_number": "!!invalid!!",
+            },
+        )
+        self.assertFalse(bad_profile.is_valid())
+        self.assertIn("first_name", bad_profile.errors)
+        self.assertIn("last_name", bad_profile.errors)
+        self.assertIn("phone_number", bad_profile.errors)
+        bad_profile.cleaned_data = {"first_name": " ", "last_name": " "}
+        with self.assertRaises(Exception):
+            bad_profile.clean_first_name()
+        with self.assertRaises(Exception):
+            bad_profile.clean_last_name()
+
+        class HugeFile:
+            size = 6 * 1024 * 1024
+
+        bad_profile.cleaned_data = {"profile_photo": HugeFile()}
+        with self.assertRaises(Exception):
+            bad_profile.clean_profile_photo()
+
+        # Logout rejects GET (POST only)
+        self.client.force_login(self.resident_a)
+        self.assertEqual(self.client.get(reverse("logout")).status_code, 405)
