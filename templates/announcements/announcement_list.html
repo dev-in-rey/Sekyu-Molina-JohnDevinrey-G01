@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Sekyu — HOA Community Announcements{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-10">
+
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+            <a href="{% url 'dashboard' %}" class="text-decoration-none text-muted small fw-semibold">
+                <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+            </a>
+            {% if user.role == "ADMIN" %}
+                <a href="{% url 'announcement_create' %}" class="btn btn-sekyu-emerald btn-sm">
+                    <i class="bi bi-megaphone-fill me-1"></i>Publish Announcement
+                </a>
+            {% endif %}
+        </div>
+
+        <div class="{% if user.role == 'ADMIN' %}sk-banner-admin{% elif user.role == 'GUARD' %}sk-banner-guard{% else %}sk-banner-resident{% endif %} mb-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                    <span class="text-uppercase fw-bold d-block mb-1" style="font-size: 0.7rem; letter-spacing: 0.08em; color: #a7f3d0;">
+                        <i class="bi bi-megaphone-fill me-1"></i>HOA Community Bulletin Board (F-10)
+                    </span>
+                    <h1 class="h3 text-white mb-1">Subdivision Announcements &amp; Advisories</h1>
+                    <p class="sk-text-on-dark-muted small mb-0">
+                        Official HOA security reminders, gate maintenance schedules, and urgent community notices.
+                    </p>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="badge bg-light text-dark tabular-nums">{{ total_announcements }} Total</span>
+                    {% if urgent_count %}
+                        <span class="badge bg-danger tabular-nums">{{ urgent_count }} Urgent</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="sk-card">
+            <div class="sk-card-header d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+                <div>
+                    <h2 class="h5 mb-0">Community Feed</h2>
+                    <span class="text-muted small">Filter advisories by severity level or search keywords</span>
+                </div>
+
+                <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+                    <input type="text" name="q" value="{{ search_query }}" class="form-control form-control-sm" style="width: 210px;" placeholder="Search advisories...">
+                    <select name="priority" class="form-select form-select-sm" style="width: auto;">
+                        <option value="">All Priorities</option>
+                        {% for code, label in priority_choices %}
+                            <option value="{{ code }}" {% if selected_priority == code %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sekyu btn-sm">Filter</button>
+                    {% if search_query or selected_priority != "ALL" and selected_priority %}
+                        <a href="{% url 'announcement_list' %}" class="btn btn-outline-sekyu btn-sm">Reset</a>
+                    {% endif %}
+                </form>
+            </div>
+
+            <div class="sk-card-body">
+                {% if announcements %}
+                    <div class="d-flex flex-column gap-3">
+                        {% for notice in announcements %}
+                            <article class="p-3 p-md-4 rounded-3 border {% if notice.priority_level == 'URGENT' %}border-danger bg-danger-subtle bg-opacity-10{% elif notice.priority_level == 'HIGH' %}border-warning{% endif %}">
+                                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-2 mb-2">
+                                    <div>
+                                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                            {% if notice.priority_level == "URGENT" %}
+                                                <span class="badge bg-danger">
+                                                    <i class="bi bi-exclamation-octagon-fill me-1"></i>URGENT
+                                                </span>
+                                            {% elif notice.priority_level == "HIGH" %}
+                                                <span class="status-badge-pending">
+                                                    <i class="bi bi-exclamation-triangle-fill"></i>HIGH PRIORITY
+                                                </span>
+                                            {% elif notice.priority_level == "NORMAL" %}
+                                                <span class="status-badge-approved">NORMAL</span>
+                                            {% else %}
+                                                <span class="badge bg-secondary">LOW</span>
+                                            {% endif %}
+                                            <span class="text-muted small tabular-nums">
+                                                <i class="bi bi-clock me-1"></i>{{ notice.created_at|date:"F d, Y · g:i A" }}
+                                            </span>
+                                        </div>
+                                        <h3 class="h5 mb-0">{{ notice.title }}</h3>
+                                    </div>
+
+                                    {% if user.role == "ADMIN" %}
+                                        <div class="d-inline-flex gap-1 flex-shrink-0">
+                                            <a href="{% url 'announcement_edit' notice.pk %}" class="btn btn-outline-sekyu btn-sm">
+                                                <i class="bi bi-pencil-square me-1"></i>Edit
+                                            </a>
+                                            <a href="{% url 'announcement_delete' notice.pk %}" class="btn btn-outline-danger btn-sm">
+                                                <i class="bi bi-trash me-1"></i>Delete
+                                            </a>
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <p class="mb-2 text-dark" style="white-space: pre-line;">{{ notice.content }}</p>
+
+                                <div class="text-muted small">
+                                    <i class="bi bi-person-badge me-1"></i>Posted by <strong>{{ notice.admin_user.get_full_name|default:notice.admin_user.username }}</strong> (HOA Admin)
+                                </div>
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="p-5 text-center text-muted">
+                        <i class="bi bi-megaphone fs-2 d-block mb-2"></i>
+                        <div class="fw-semibold text-dark mb-1">No community announcements yet</div>
+                        <div class="small">Official HOA advisories and gate security bulletins will appear here.</div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}
