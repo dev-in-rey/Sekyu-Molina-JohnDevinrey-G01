@@ -238,3 +238,60 @@ class DashboardTests(TestCase):
         # Unsupported action raises 403 PermissionDenied
         bad_action = self.client.post(url, {"action": "drop_table"})
         self.assertEqual(bad_action.status_code, 403)
+
+
+class LandingPageTests(TestCase):
+    def setUp(self):
+        self.client = Client()
+        self.resident_with_photo = CustomUser.objects.create_user(
+            username="landing_res_photo",
+            email="landing.photo@sekyu.ph",
+            password="SecurePassword123!",
+            first_name="Maria",
+            last_name="Santos",
+            role=CustomUser.Role.RESIDENT,
+            is_approved=True,
+            profile_photo=_make_avatar("landing_res.png"),
+        )
+        self.guard_no_photo = CustomUser.objects.create_user(
+            username="landing_guard",
+            email="landing.guard@sekyu.ph",
+            password="SecurePassword123!",
+            first_name="Ramon",
+            last_name="Bautista",
+            role=CustomUser.Role.GUARD,
+        )
+
+    def test_public_landing_page_at_root_exposes_zero_pii_and_links_to_auth(self):
+        # Root route "/" serves the public landing page with zero DB PII queries
+        self.assertEqual(reverse("landing"), "/")
+        self.assertEqual(reverse("dashboard"), "/dashboard/")
+
+        with self.assertNumQueries(0):
+            resp = self.client.get(reverse("landing"))
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Replace Paper Gate Logbooks with Verified Digital Access.")
+        self.assertContains(resp, reverse("login"))
+        self.assertContains(resp, reverse("signup"))
+        self.assertContains(resp, "Sign In to Portal")
+        self.assertNotContains(resp, "Go to My Dashboard")
+        # RA 10173 privacy guarantee: no real user records leaked on public root
+        self.assertNotContains(resp, "landing.photo@sekyu.ph")
+        self.assertNotContains(resp, "landing_res_photo")
+
+    def test_authenticated_users_on_root_get_dashboard_cta_swap(self):
+        # Authenticated user with profile photo
+        self.client.force_login(self.resident_with_photo)
+        resp_photo = self.client.get(reverse("landing"))
+        self.assertEqual(resp_photo.status_code, 200)
+        self.assertContains(resp_photo, "Go to My Dashboard")
+        self.assertContains(resp_photo, reverse("dashboard"))
+        self.assertNotContains(resp_photo, "Register as Resident")
+
+        # Authenticated user without profile photo (exercises avatar placeholder branch)
+        self.client.force_login(self.guard_no_photo)
+        resp_plain = self.client.get(reverse("landing"))
+        self.assertEqual(resp_plain.status_code, 200)
+        self.assertContains(resp_plain, "Go to My Dashboard")
+        self.assertContains(resp_plain, "Security Guard")

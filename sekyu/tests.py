@@ -162,12 +162,27 @@ class ProjectConfigurationAndStructureTests(TestCase):
             "announcements/announcement_list.html",
             "announcements/announcement_form.html",
             "announcements/announcement_confirm_delete.html",
+            "landing/home.html",
         ]
         for rel_path in template_files:
             text = (base_dir / "templates" / rel_path).read_text(encoding="utf-8")
             self.assertIn('{% extends "base.html" %}', text)
             self.assertNotRegex(text, r"\{\{\s*form(\.as_p|\.as_table|\.as_ul)?\s*\}\}")
             self.assertNotIn("|safe", text)
+
+        # Ensure modular landing partials also contain zero |safe filters
+        for partial_name in (
+            "hero.html",
+            "features.html",
+            "how_it_works.html",
+            "roles.html",
+            "trust_compliance.html",
+            "cta_banner.html",
+        ):
+            partial_text = (
+                base_dir / "templates" / "landing" / "partials" / partial_name
+            ).read_text(encoding="utf-8")
+            self.assertNotIn("|safe", partial_text)
 
         # Standalone 500 error page exists with zero template/user dependencies
         template_500 = (base_dir / "templates" / "500.html").read_text(encoding="utf-8")
