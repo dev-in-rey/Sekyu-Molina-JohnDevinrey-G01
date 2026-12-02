@@ -9,8 +9,10 @@ from django.views import View
 from django.views.generic import RedirectView, TemplateView
 
 from accounts.models import CustomUser
+from announcements.models import Announcement
 from households.models import Household
 from passes.models import GateAccessLog, VisitorPass
+from vehicles.models import Vehicle
 
 
 class RoleRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
@@ -73,6 +75,12 @@ class ResidentDashboardView(RoleRequiredMixin, TemplateView):
         context["active_pass_count"] = my_passes.filter(
             status__in=[VisitorPass.Status.ACTIVE, VisitorPass.Status.PENDING]
         ).count()
+        context["my_vehicle_count"] = Vehicle.objects.filter(
+            household__user=self.request.user
+        ).count()
+        context["recent_announcements"] = Announcement.objects.select_related(
+            "admin_user"
+        ).order_by("-created_at")[:3]
         return context
 
 
@@ -99,6 +107,10 @@ class GuardDashboardView(RoleRequiredMixin, TemplateView):
         context["recent_gate_logs"] = GateAccessLog.objects.select_related(
             "household", "visitor_pass", "guard_user"
         ).order_by("-entry_timestamp")[:5]
+        context["vehicle_count"] = Vehicle.objects.count()
+        context["recent_announcements"] = Announcement.objects.select_related(
+            "admin_user"
+        ).order_by("-created_at")[:3]
         return context
 
 
@@ -122,10 +134,15 @@ class AdminDashboardView(RoleRequiredMixin, TemplateView):
         context["admin_count"] = users_qs.filter(role=CustomUser.Role.ADMIN).count()
         context["role_choices"] = CustomUser.Role.choices
         context["household_count"] = Household.objects.count()
+        context["announcement_count"] = Announcement.objects.count()
         context["gate_log_count"] = GateAccessLog.objects.count()
         context["recent_gate_logs"] = GateAccessLog.objects.select_related(
             "household", "visitor_pass", "guard_user"
         ).order_by("-entry_timestamp")[:5]
+        context["vehicle_count"] = Vehicle.objects.count()
+        context["recent_announcements"] = Announcement.objects.select_related(
+            "admin_user"
+        ).order_by("-created_at")[:3]
         return context
 
 

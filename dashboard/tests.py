@@ -9,6 +9,7 @@ from datetime import timedelta
 from django.utils import timezone
 
 from accounts.models import CustomUser
+from announcements.models import Announcement
 from dashboard.apps import DashboardConfig
 from households.models import Household
 from passes.models import VisitorPass
@@ -114,12 +115,25 @@ class DashboardTests(TestCase):
             valid_from=now - timedelta(minutes=10),
             valid_until=now + timedelta(hours=2),
         )
+        Announcement.objects.create(
+            admin_user=self.admin,
+            title="Urgent Gate Check",
+            content="Please display subdivision stickers at the main checkpoint.",
+            priority_level=Announcement.PriorityLevel.URGENT,
+        )
+        Announcement.objects.create(
+            admin_user=self.admin,
+            title="High Priority Water Advisory",
+            content="Scheduled water pressure maintenance tonight at 10 PM.",
+            priority_level=Announcement.PriorityLevel.HIGH,
+        )
         self.client.force_login(self.resident_approved)
         res_ok_dash = self.client.get(reverse("resident_dashboard"))
         self.assertEqual(res_ok_dash.status_code, 200)
         self.assertContains(res_ok_dash, "Verified Homeowner Standing")
         self.assertContains(res_ok_dash, "Narra Street")
         self.assertContains(res_ok_dash, "Courier Express")
+        self.assertContains(res_ok_dash, "Urgent Gate Check")
 
         # Guard
         self.client.force_login(self.guard)
