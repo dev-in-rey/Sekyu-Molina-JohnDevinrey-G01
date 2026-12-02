@@ -12,6 +12,24 @@
 
 It is powered by **Django Templates + Bootstrap 5 (via CDN)** on the frontend and **PostgreSQL** on the backend.
 
+### Implemented Remaining SDD Features (Project Development 4)
+1. **Resident Vehicle Registration & Guard Plate Lookup (`vehicles` app — `/vehicles/`, `/vehicles/directory/` — F-03, BR-07, BR-08)**
+   - Verified residents in `GOOD_STANDING` register, edit, and delete household vehicles (`plate_number`, `vehicle_type`, `make_model`, `color`) with automatic uppercase alphanumeric plate normalization and case-insensitive uniqueness (`BR-07`), category checks (`BR-08`), and `ON DELETE CASCADE` on household deletion.
+   - Security Guards and HOA Administrators use `/vehicles/directory/` to search and verify authorized resident license plates.
+2. **Manual Walk-In Visitor Fallback Logging (`/passes/walk-in/` — F-06, BR-16, BR-17, BR-18)**
+   - On-duty Security Guards record unannounced guests, couriers, or utility personnel without digital passes (`visitor_pass=NULL`, `visitor_type=WALK_IN`, `verification_status=MANUAL_OVERRIDE`/`GRANTED`/`DENIED`) using Post-Redirect-Get (PRG), and record departure exit timestamps on `/passes/logs/`.
+3. **QR Code Pass Rendering & Optical Guard Scanner (`/passes/<pk>/qr/`, `/passes/validate/` — F-04, F-05, BR-11)**
+   - Each digital visitor pass renders a private PNG QR code (`qrcode` + `Pillow`, zero `|safe` template usage) with download and Web Share API sharing support.
+   - The Guardhouse Kiosk supports both the 4-digit PIN keypad and a camera-based QR scanner (`html5-qrcode`) / token validation mode inside an atomic `select_for_update()` transaction.
+4. **HOA Community Announcements Feed (`announcements` app — `/announcements/` — F-10)**
+   - HOA Administrators publish, edit, and delete priority-tagged community advisories (`LOW`, `NORMAL`, `HIGH`, `URGENT`) displayed on Resident and Guard dashboards and the filterable `/announcements/` bulletin board.
+5. **Audit Log CSV/PDF Export & 24-Hour Visitor PII Redaction (`/passes/logs/export/csv/`, `/passes/logs/export/pdf/`, `/passes/logs/redact-pii/` — F-09, BR-20)**
+   - HOA Administrators filter gate access logs by date range, status, or keyword and export formula-injection-safe CSV or formatted ReportLab PDF audit reports.
+   - Automated RA 10173 PII redaction (`python manage.py redact_expired_pii [--dry-run]` and the Admin POST trigger) masks `visitor_name` to `[REDACTED - RA 10173]` and clears `visitor_phone` 24 hours after pass expiration while preserving immutable gate audit logs.
+6. **Automatic SQLite Fallback Database & Offline Sync (`sekyu/db_fallback.py`, `sync_sqlite_fallback` — F-08 resilience)**
+   - Uses PostgreSQL (`sekyu_db`) as the primary database and automatically falls back to `sekyu_fallback.sqlite3` if PostgreSQL becomes unreachable (`ENABLE_SQLITE_FALLBACK=True`), tagging outage gate logs as `PENDING_SYNC`.
+   - Run `python manage.py sync_sqlite_fallback` to mirror PostgreSQL data into the fallback cache, and `python manage.py sync_sqlite_fallback --push-logs` after PostgreSQL recovery to push offline logs back to PostgreSQL.
+
 ### Implemented Core Features (Project Development 2 — Vertical Slice)
 1. **Household Profile Registration & HOA Standing (`households` app — `/households/`)**
    - **Resident CRUD (`/households/`, `/households/create/`, `/households/<pk>/edit/`, `/households/<pk>/delete/`):** Logged-in residents register and manage their subdivision property units (`block_number`, `lot_number`, `street_name`) linked via `ForeignKey` (`PROTECT`) to `CustomUser` (BR-05).

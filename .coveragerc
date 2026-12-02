@@ -4,16 +4,19 @@ plugins =
     django_coverage_plugin
 source =
     accounts
+    announcements
     dashboard
     households
     passes
     sekyu
     templates
+    vehicles
 omit =
     */migrations/*
     */.venv/*
     */__pycache__/*
     */tests.py
+    */test_*.py
 
 [report]
 show_missing = True
