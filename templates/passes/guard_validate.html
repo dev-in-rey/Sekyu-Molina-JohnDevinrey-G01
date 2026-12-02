@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Sekyu — Guardhouse 4-Digit PIN Validation Kiosk{% endblock %}
+{% block title %}Sekyu — Guardhouse PIN &amp; QR Validation Kiosk{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
@@ -10,20 +10,25 @@
             <a href="{% url 'guard_dashboard' %}" class="text-decoration-none text-muted small fw-semibold">
                 <i class="bi bi-arrow-left me-1"></i>Back to Guardhouse Kiosk
             </a>
-            <a href="{% url 'gate_log_list' %}" class="btn btn-outline-sekyu btn-sm">
-                <i class="bi bi-journal-check me-1"></i>View Gate Access Logs
-            </a>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'guard_walkin_log' %}" class="btn btn-outline-sekyu btn-sm">
+                    <i class="bi bi-person-plus-fill me-1"></i>Log Walk-In Visitor
+                </a>
+                <a href="{% url 'gate_log_list' %}" class="btn btn-outline-sekyu btn-sm">
+                    <i class="bi bi-journal-check me-1"></i>View Gate Access Logs
+                </a>
+            </div>
         </div>
 
         <div class="sk-banner-guard mb-4">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
                 <div>
                     <span class="text-uppercase fw-bold d-block mb-1" style="font-size: 0.7rem; letter-spacing: 0.08em; color: #fcd34d;">
-                        <i class="bi bi-shield-lock-fill me-1"></i>Checkpoint Pass Verification Terminal (F-05)
+                        <i class="bi bi-qr-code-scan me-1"></i>Checkpoint Pass Verification Terminal (F-05)
                     </span>
-                    <h1 class="h3 text-white mb-1">4-Digit Visitor PIN Validation</h1>
+                    <h1 class="h3 text-white mb-1">Visitor PIN &amp; QR Code Validation</h1>
                     <p class="sk-text-on-dark-muted small mb-0">
-                        Enter the visitor's 4-digit security PIN to verify household clearance and record gate entry (BR-10, BR-14, BR-15).
+                        Scan the visitor's QR pass with the kiosk camera or enter their 4-digit security PIN to verify household clearance (BR-10, BR-11, BR-14, BR-15).
                     </p>
                 </div>
                 <div class="text-md-end">
@@ -53,9 +58,9 @@
                                 </span>
                                 <h2 class="h4 text-danger mb-1">
                                     {% if validation_result.visitor_pass %}
-                                        {{ validation_result.visitor_pass.visitor_name }} (PIN {{ validation_result.pin }})
+                                        {{ validation_result.visitor_pass.visitor_name }} (PIN {{ validation_result.visitor_pass.access_pin }})
                                     {% else %}
-                                        Unrecognized PIN: {{ validation_result.pin }}
+                                        Unrecognized {{ validation_result.credential_label|default:"PIN" }}: {{ validation_result.pin }}
                                     {% endif %}
                                 </h2>
                                 <div class="small text-dark fw-semibold">{{ validation_result.reason }}</div>
@@ -73,53 +78,98 @@
         {% endif %}
 
         <div class="row g-4">
-            <!-- 4-Digit PIN Keypad & Input Form -->
+            <!-- Dual-Mode Validation Form: 4-Digit PIN Keypad & QR Camera Scanner -->
             <div class="col-lg-5">
                 <div class="sk-card-elevated h-100">
                     <div class="sk-card-header">
-                        <h2 class="h5 mb-0"><i class="bi bi-grid-3x3-gap-fill me-2"></i>Enter 4-Digit PIN</h2>
-                        <span class="text-muted small">Verify guest pass in under 15 seconds</span>
+                        <ul class="nav nav-pills nav-fill gap-2" id="kioskModeTabs" role="tablist">
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link active fw-semibold small" id="pin-tab" data-bs-toggle="tab" data-bs-target="#pinPane" type="button" role="tab" aria-controls="pinPane" aria-selected="true">
+                                    <i class="bi bi-grid-3x3-gap-fill me-1"></i>4-Digit PIN
+                                </button>
+                            </li>
+                            <li class="nav-item" role="presentation">
+                                <button class="nav-link fw-semibold small" id="qr-tab" data-bs-toggle="tab" data-bs-target="#qrPane" type="button" role="tab" aria-controls="qrPane" aria-selected="false">
+                                    <i class="bi bi-qr-code-scan me-1"></i>QR Scanner
+                                </button>
+                            </li>
+                        </ul>
                     </div>
 
                     <div class="sk-card-body">
                         <form method="post" novalidate id="guardPinForm">
                             {% csrf_token %}
 
-                            <div class="mb-3">
-                                <label for="{{ form.access_pin.id_for_label }}" class="form-label">
-                                    {{ form.access_pin.label }} <span class="text-danger">*</span>
-                                </label>
-                                {{ form.access_pin }}
-                                {% if form.access_pin.errors %}
-                                    <div class="invalid-feedback d-block text-danger small mt-1">
-                                        {% for error in form.access_pin.errors %}{{ error }}{% endfor %}
+                            <div class="tab-content" id="kioskModeContent">
+                                <!-- Tab 1: 4-Digit PIN Keypad -->
+                                <div class="tab-pane fade show active" id="pinPane" role="tabpanel" aria-labelledby="pin-tab">
+                                    <div class="mb-3">
+                                        <label for="{{ form.access_pin.id_for_label }}" class="form-label">
+                                            {{ form.access_pin.label }}
+                                        </label>
+                                        {{ form.access_pin }}
+                                        {% if form.access_pin.errors %}
+                                            <div class="invalid-feedback d-block text-danger small mt-1">
+                                                {% for error in form.access_pin.errors %}{{ error }}{% endfor %}
+                                            </div>
+                                        {% endif %}
                                     </div>
-                                {% endif %}
-                            </div>
 
-                            <!-- On-Screen Guard Kiosk Numeric Keypad -->
-                            <div class="row g-2 mb-3" aria-label="Numeric PIN Keypad">
-                                {% for digit in "123456789" %}
-                                    <div class="col-4">
-                                        <button type="button" class="btn btn-outline-sekyu w-100 py-2 fw-bold font-mono-code sk-pin-key" data-digit="{{ digit }}">
-                                            {{ digit }}
-                                        </button>
+                                    <!-- On-Screen Guard Kiosk Numeric Keypad -->
+                                    <div class="row g-2 mb-3" aria-label="Numeric PIN Keypad">
+                                        {% for digit in "123456789" %}
+                                            <div class="col-4">
+                                                <button type="button" class="btn btn-outline-sekyu w-100 py-2 fw-bold font-mono-code sk-pin-key" data-digit="{{ digit }}">
+                                                    {{ digit }}
+                                                </button>
+                                            </div>
+                                        {% endfor %}
+                                        <div class="col-4">
+                                            <button type="button" class="btn btn-outline-secondary w-100 py-2 small fw-semibold" id="pinClearBtn">
+                                                Clear
+                                            </button>
+                                        </div>
+                                        <div class="col-4">
+                                            <button type="button" class="btn btn-outline-sekyu w-100 py-2 fw-bold font-mono-code sk-pin-key" data-digit="0">
+                                                0
+                                            </button>
+                                        </div>
+                                        <div class="col-4">
+                                            <button type="button" class="btn btn-outline-secondary w-100 py-2 small fw-semibold" id="pinBackBtn">
+                                                <i class="bi bi-backspace"></i>
+                                            </button>
+                                        </div>
                                     </div>
-                                {% endfor %}
-                                <div class="col-4">
-                                    <button type="button" class="btn btn-outline-secondary w-100 py-2 small fw-semibold" id="pinClearBtn">
-                                        Clear
-                                    </button>
                                 </div>
-                                <div class="col-4">
-                                    <button type="button" class="btn btn-outline-sekyu w-100 py-2 fw-bold font-mono-code sk-pin-key" data-digit="0">
-                                        0
-                                    </button>
-                                </div>
-                                <div class="col-4">
-                                    <button type="button" class="btn btn-outline-secondary w-100 py-2 small fw-semibold" id="pinBackBtn">
-                                        <i class="bi bi-backspace"></i>
-                                    </button>
+
+                                <!-- Tab 2: Optical QR Camera Scanner + Token Input -->
+                                <div class="tab-pane fade" id="qrPane" role="tabpanel" aria-labelledby="qr-tab">
+                                    <div class="p-3 rounded-3 border bg-light mb-3 text-center">
+                                        <div id="qrCameraReader" class="mb-2" style="width: 100%; min-height: 160px;"></div>
+                                        <div class="d-flex justify-content-center gap-2">
+                                            <button type="button" class="btn btn-sekyu btn-sm" id="startQrCameraBtn">
+                                                <i class="bi bi-camera-video me-1"></i>Start Camera Scanner
+                                            </button>
+                                            <button type="button" class="btn btn-outline-secondary btn-sm d-none" id="stopQrCameraBtn">
+                                                <i class="bi bi-stop-circle me-1"></i>Stop Camera
+                                            </button>
+                                        </div>
+                                        <div id="qrCameraStatus" class="small text-muted mt-2">
+                                            Point tablet or webcam camera at the visitor's Sekyu QR pass, or paste the token below.
+                                        </div>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <label for="{{ form.qr_token.id_for_label }}" class="form-label">
+                                            {{ form.qr_token.label }}
+                                        </label>
+                                        {{ form.qr_token }}
+                                        {% if form.qr_token.errors %}
+                                            <div class="invalid-feedback d-block text-danger small mt-1">
+                                                {% for error in form.qr_token.errors %}{{ error }}{% endfor %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
                                 </div>
                             </div>
 
@@ -136,7 +186,7 @@
                             </div>
 
                             <button type="submit" class="btn btn-sekyu-emerald w-100 py-2">
-                                <i class="bi bi-shield-check me-1"></i>Validate PIN &amp; Log Entry
+                                <i class="bi bi-shield-check me-1"></i>Validate Pass &amp; Log Entry
                             </button>
                         </form>
                     </div>
@@ -176,6 +226,8 @@
                                                 <td>
                                                     {% if log.verification_status == "GRANTED" %}
                                                         <span class="status-badge-approved">Granted</span>
+                                                    {% elif log.verification_status == "MANUAL_OVERRIDE" %}
+                                                        <span class="status-badge-pending">Override</span>
                                                     {% else %}
                                                         <span class="badge bg-danger">Denied</span>
                                                     {% endif %}
@@ -187,7 +239,7 @@
                                                     {% endif %}
                                                 </td>
                                                 <td class="pe-4 text-end">
-                                                    {% if log.verification_status == "GRANTED" and not log.exit_timestamp %}
+                                                    {% if log.verification_status != "DENIED" and not log.exit_timestamp %}
                                                         <form method="post" action="{% url 'record_gate_exit' log.pk %}" class="d-inline">
                                                             {% csrf_token %}
                                                             <button type="submit" class="btn btn-outline-sekyu btn-sm">
@@ -218,34 +270,93 @@
 {% endblock %}
 
 {% block extra_js %}
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" defer></script>
 <script>
 (function () {
     var pinInput = document.getElementById("{{ form.access_pin.id_for_label }}");
-    if (!pinInput) return;
+    var qrInput = document.getElementById("{{ form.qr_token.id_for_label }}");
+    var formEl = document.getElementById("guardPinForm");
 
-    document.querySelectorAll(".sk-pin-key").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-            if (pinInput.value.length < 4) {
-                pinInput.value += btn.getAttribute("data-digit");
-                pinInput.focus();
-            }
+    if (pinInput) {
+        document.querySelectorAll(".sk-pin-key").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+                if (qrInput) qrInput.value = "";
+                if (pinInput.value.length < 4) {
+                    pinInput.value += btn.getAttribute("data-digit");
+                    pinInput.focus();
+                }
+            });
         });
-    });
 
-    var clearBtn = document.getElementById("pinClearBtn");
-    if (clearBtn) {
-        clearBtn.addEventListener("click", function () {
-            pinInput.value = "";
-            pinInput.focus();
+        var clearBtn = document.getElementById("pinClearBtn");
+        if (clearBtn) {
+            clearBtn.addEventListener("click", function () {
+                pinInput.value = "";
+                pinInput.focus();
+            });
+        }
+
+        var backBtn = document.getElementById("pinBackBtn");
+        if (backBtn) {
+            backBtn.addEventListener("click", function () {
+                pinInput.value = pinInput.value.slice(0, -1);
+                pinInput.focus();
+            });
+        }
+    }
+
+    var startBtn = document.getElementById("startQrCameraBtn");
+    var stopBtn = document.getElementById("stopQrCameraBtn");
+    var statusEl = document.getElementById("qrCameraStatus");
+    var html5QrCode = null;
+
+    function stopCamera() {
+        if (!html5QrCode) return;
+        html5QrCode.stop().then(function () {
+            html5QrCode.clear();
+            html5QrCode = null;
+            if (startBtn) startBtn.classList.remove("d-none");
+            if (stopBtn) stopBtn.classList.add("d-none");
+            if (statusEl) statusEl.textContent = "Camera stopped.";
+        }).catch(function () {});
+    }
+
+    if (startBtn) {
+        startBtn.addEventListener("click", function () {
+            if (typeof Html5Qrcode === "undefined") {
+                if (statusEl) statusEl.textContent = "Camera scanner library unavailable offline. Paste the QR token below or use the 4-digit PIN.";
+                return;
+            }
+            html5QrCode = new Html5Qrcode("qrCameraReader");
+            if (statusEl) statusEl.textContent = "Requesting camera access...";
+            html5QrCode.start(
+                { facingMode: "environment" },
+                { fps: 10, qrbox: { width: 220, height: 220 } },
+                function (decodedText) {
+                    if (pinInput) pinInput.value = "";
+                    if (qrInput) qrInput.value = decodedText.trim();
+                    stopCamera();
+                    if (formEl) formEl.submit();
+                },
+                function () {}
+            ).then(function () {
+                startBtn.classList.add("d-none");
+                if (stopBtn) stopBtn.classList.remove("d-none");
+                if (statusEl) statusEl.textContent = "Camera active — hold QR pass steady inside the frame.";
+            }).catch(function () {
+                html5QrCode = null;
+                if (statusEl) statusEl.textContent = "Camera permission denied or no camera detected. Paste the QR token below or use the 4-digit PIN.";
+            });
         });
     }
 
-    var backBtn = document.getElementById("pinBackBtn");
-    if (backBtn) {
-        backBtn.addEventListener("click", function () {
-            pinInput.value = pinInput.value.slice(0, -1);
-            pinInput.focus();
-        });
+    if (stopBtn) {
+        stopBtn.addEventListener("click", stopCamera);
+    }
+
+    var pinTab = document.getElementById("pin-tab");
+    if (pinTab) {
+        pinTab.addEventListener("shown.bs.tab", stopCamera);
     }
 })();
 </script>

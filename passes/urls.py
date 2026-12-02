@@ -22,3 +22,50 @@ urlpatterns = [
     path("logs/", GateAccessLogListView.as_view(), name="gate_log_list"),
     path("logs/<int:pk>/exit/", RecordGateExitView.as_view(), name="record_gate_exit"),
 ]
+
+try:
+    from .qr import VisitorPassQrImageView
+
+    urlpatterns.append(
+        path("<int:pk>/qr/", VisitorPassQrImageView.as_view(), name="pass_qr_image")
+    )
+except ImportError:  # pragma: no cover
+    pass
+
+try:
+    from .walkin import GuardWalkInLogView
+
+    urlpatterns.append(
+        path("walk-in/", GuardWalkInLogView.as_view(), name="guard_walkin_log")
+    )
+except ImportError:  # pragma: no cover
+    pass
+
+try:
+    from .exports import (
+        GateAccessLogCsvExportView,
+        GateAccessLogPdfExportView,
+        RunPiiRedactionView,
+    )
+
+    urlpatterns.extend(
+        [
+            path(
+                "logs/export/csv/",
+                GateAccessLogCsvExportView.as_view(),
+                name="gate_log_export_csv",
+            ),
+            path(
+                "logs/export/pdf/",
+                GateAccessLogPdfExportView.as_view(),
+                name="gate_log_export_pdf",
+            ),
+            path(
+                "logs/redact-pii/",
+                RunPiiRedactionView.as_view(),
+                name="gate_log_redact_pii",
+            ),
+        ]
+    )
+except ImportError:  # pragma: no cover
+    pass
