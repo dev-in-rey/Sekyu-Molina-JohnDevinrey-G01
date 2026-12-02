@@ -51,6 +51,10 @@ INSTALLED_APPS = [
 
 if (BASE_DIR / "passes" / "apps.py").exists():  # pragma: no branch
     INSTALLED_APPS.append("passes")
+if (BASE_DIR / "vehicles" / "apps.py").exists():  # pragma: no branch
+    INSTALLED_APPS.append("vehicles")
+if (BASE_DIR / "announcements" / "apps.py").exists():  # pragma: no branch
+    INSTALLED_APPS.append("announcements")
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -75,6 +79,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "sekyu.context_processors.database_fallback_status",
             ],
         },
     },
@@ -82,20 +87,9 @@ TEMPLATES = [
 
 WSGI_APPLICATION = "sekyu.wsgi.application"
 
-DB_ENGINE = os.environ.get("DB_ENGINE", "django.db.backends.postgresql").strip()
-if "sqlite" in DB_ENGINE.lower():
-    raise ImproperlyConfigured("SQLite is disabled for Sekyu. Configure PostgreSQL in .env.")
+from sekyu.db_fallback import build_database_config  # noqa: E402
 
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ.get("DB_NAME", "sekyu_db"),
-        "USER": os.environ.get("DB_USER", "postgres"),
-        "PASSWORD": os.environ.get("DB_PASSWORD", ""),
-        "HOST": os.environ.get("DB_HOST", "localhost"),
-        "PORT": os.environ.get("DB_PORT", "5432"),
-    }
-}
+DATABASES, USING_SQLITE_FALLBACK = build_database_config(BASE_DIR, os.environ)
 
 AUTH_PASSWORD_VALIDATORS = [
     {

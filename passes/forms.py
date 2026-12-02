@@ -152,7 +152,7 @@ class VisitorPassForm(BootstrapFormMixin, forms.ModelForm):
 class GuardPinValidationForm(BootstrapFormMixin, forms.Form):
     access_pin = forms.CharField(
         max_length=4,
-        required=True,
+        required=False,
         label="4-Digit Visitor Access PIN",
         widget=forms.TextInput(
             attrs={
@@ -162,6 +162,18 @@ class GuardPinValidationForm(BootstrapFormMixin, forms.Form):
                 "autocomplete": "off",
                 "autofocus": True,
                 "class": "form-control font-mono-code text-center fs-4 fw-bold",
+            }
+        ),
+    )
+    qr_token = forms.CharField(
+        max_length=255,
+        required=False,
+        label="Scanned / Pasted QR Security Token",
+        widget=forms.TextInput(
+            attrs={
+                "placeholder": "SKP-...",
+                "autocomplete": "off",
+                "class": "form-control font-mono-code",
             }
         ),
     )
@@ -182,8 +194,27 @@ class GuardPinValidationForm(BootstrapFormMixin, forms.Form):
 
     def clean_access_pin(self):
         pin = (self.cleaned_data.get("access_pin") or "").strip()
-        if not re.fullmatch(r"^[0-9]{4}$", pin):
+        if pin and not re.fullmatch(r"^[0-9]{4}$", pin):
             raise ValidationError(
                 "Access PIN must consist of an exact 4-digit numeric string (BR-10)."
             )
         return pin
+
+    def clean_qr_token(self):
+        token = (self.cleaned_data.get("qr_token") or "").strip()
+        if token and not re.fullmatch(r"^SKP-[A-Za-z0-9_\-]{8,250}$", token):
+            raise ValidationError(
+                "Invalid QR token format. Expected a Sekyu cryptographic pass token starting with 'SKP-' (BR-11)."
+            )
+        return token
+
+    def clean(self):
+        cleaned_data = super().clean()
+        pin = cleaned_data.get("access_pin")
+        token = cleaned_data.get("qr_token")
+        if not pin and not token and not self.errors:
+            self.add_error(
+                "access_pin",
+                "Enter an exact 4-digit security PIN or scan/paste a visitor QR token (BR-10 / BR-11).",
+            )
+        return cleaned_data

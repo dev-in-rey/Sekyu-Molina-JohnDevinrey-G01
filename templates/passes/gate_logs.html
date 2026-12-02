@@ -10,11 +10,29 @@
             <a href="{% url 'dashboard' %}" class="text-decoration-none text-muted small fw-semibold">
                 <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
             </a>
-            {% if user.role == "GUARD" %}
-                <a href="{% url 'guard_pass_validate' %}" class="btn btn-sekyu-emerald btn-sm">
-                    <i class="bi bi-shield-check me-1"></i>Validate 4-Digit PIN
-                </a>
-            {% endif %}
+            <div class="d-flex flex-wrap gap-2">
+                {% if user.role == "GUARD" %}
+                    <a href="{% url 'guard_pass_validate' %}" class="btn btn-sekyu-emerald btn-sm">
+                        <i class="bi bi-qr-code-scan me-1"></i>Validate PIN / QR
+                    </a>
+                    <a href="{% url 'guard_walkin_log' %}" class="btn btn-outline-sekyu btn-sm">
+                        <i class="bi bi-person-plus-fill me-1"></i>Log Walk-In
+                    </a>
+                {% elif user.role == "ADMIN" %}
+                    <a href="{% url 'gate_log_export_csv' %}?status={{ selected_status }}&q={{ search_query|urlencode }}&date_from={{ date_from }}&date_to={{ date_to }}" class="btn btn-outline-sekyu btn-sm">
+                        <i class="bi bi-filetype-csv me-1"></i>Export CSV
+                    </a>
+                    <a href="{% url 'gate_log_export_pdf' %}?status={{ selected_status }}&q={{ search_query|urlencode }}&date_from={{ date_from }}&date_to={{ date_to }}" class="btn btn-sekyu btn-sm">
+                        <i class="bi bi-file-earmark-pdf-fill me-1"></i>Export PDF
+                    </a>
+                    <form method="post" action="{% url 'gate_log_redact_pii' %}" class="d-inline m-0">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                            <i class="bi bi-shield-lock-fill me-1"></i>Run 24h PII Redaction (BR-20)
+                        </button>
+                    </form>
+                {% endif %}
+            </div>
         </div>
 
         <div class="{% if user.role == 'ADMIN' %}sk-banner-admin{% else %}sk-banner-guard{% endif %} mb-4">
@@ -25,7 +43,7 @@
                     </span>
                     <h1 class="h3 text-white mb-1">Subdivision Gate Access Logs</h1>
                     <p class="sk-text-on-dark-muted small mb-0">
-                        Timestamped entry and exit clearances linked to destination households and processing officers (BR-16, BR-18, BR-19).
+                        Timestamped entry and exit clearances linked to destination households and processing officers (BR-16, BR-18, BR-19, BR-20).
                     </p>
                 </div>
                 <span class="role-tag role-tag-{{ user.role }}">{{ user.get_role_display }}</span>
@@ -84,14 +102,16 @@
         </div>
 
         <div class="sk-card">
-            <div class="sk-card-header d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+            <div class="sk-card-header d-flex flex-column flex-xl-row justify-content-between align-items-xl-center gap-3">
                 <div>
                     <h2 class="h5 mb-0">Gate Transaction Registry</h2>
-                    <span class="text-muted small">Filter by verification outcome or search visitor, street, PIN, or guard</span>
+                    <span class="text-muted small">Filter by verdict, date range, or search visitor, street, PIN, or guard</span>
                 </div>
 
                 <form method="get" class="d-flex flex-wrap align-items-center gap-2">
-                    <input type="text" name="q" value="{{ search_query }}" class="form-control form-control-sm" style="width: 210px;" placeholder="Search visitor, street, PIN...">
+                    <input type="text" name="q" value="{{ search_query }}" class="form-control form-control-sm" style="width: 190px;" placeholder="Visitor, street, PIN...">
+                    <input type="date" name="date_from" value="{{ date_from }}" class="form-control form-control-sm" style="width: auto;" aria-label="Start date">
+                    <input type="date" name="date_to" value="{{ date_to }}" class="form-control form-control-sm" style="width: auto;" aria-label="End date">
                     <select name="status" class="form-select form-select-sm" style="width: auto;">
                         <option value="">All Verdicts</option>
                         {% for code, label in verification_choices %}
@@ -99,7 +119,7 @@
                         {% endfor %}
                     </select>
                     <button type="submit" class="btn btn-sekyu btn-sm">Filter</button>
-                    {% if search_query or selected_status != "ALL" and selected_status %}
+                    {% if search_query or date_from or date_to or selected_status != "ALL" and selected_status %}
                         <a href="{% url 'gate_log_list' %}" class="btn btn-outline-sekyu btn-sm">Reset</a>
                     {% endif %}
                 </form>
@@ -137,7 +157,7 @@
                                             {% if log.visitor_pass %}
                                                 <span class="badge bg-dark font-mono-code">{{ log.visitor_pass.access_pin }}</span>
                                             {% else %}
-                                                <span class="text-muted small">Walk-in</span>
+                                                <span class="badge bg-light text-dark border">Walk-in</span>
                                             {% endif %}
                                         </td>
                                         <td class="small">
@@ -161,7 +181,7 @@
                                             {% endif %}
                                         </td>
                                         <td class="pe-4 text-end">
-                                            {% if user.role == "GUARD" and log.verification_status == "GRANTED" and not log.exit_timestamp %}
+                                            {% if user.role == "GUARD" and log.verification_status != "DENIED" and not log.exit_timestamp %}
                                                 <form method="post" action="{% url 'record_gate_exit' log.pk %}" class="d-inline">
                                                     {% csrf_token %}
                                                     <button type="submit" class="btn btn-outline-sekyu btn-sm">
@@ -181,13 +201,13 @@
                     <div class="p-5 text-center text-muted">
                         <i class="bi bi-journal-x fs-2 d-block mb-2"></i>
                         <div class="fw-semibold">No gate access logs match your filter</div>
-                        <div class="small">Validated visitor pass entries and denials will be recorded here automatically.</div>
+                        <div class="small">Validated visitor pass entries, walk-ins, and denials will be recorded here automatically.</div>
                     </div>
                 {% endif %}
             </div>
 
             <div class="sk-card-footer text-muted small d-flex justify-content-between align-items-center">
-                <span><i class="bi bi-shield-lock me-1"></i>Audit Integrity (BR-19): Gate access logs referencing visitor passes are immutable and cannot be deleted.</span>
+                <span><i class="bi bi-shield-lock me-1"></i>Audit Integrity (BR-19 / BR-20): Gate logs are immutable; non-resident visitor PII is redacted 24h after pass expiration.</span>
                 <span class="font-mono-code">{{ gate_logs|length }} Shown</span>
             </div>
         </div>

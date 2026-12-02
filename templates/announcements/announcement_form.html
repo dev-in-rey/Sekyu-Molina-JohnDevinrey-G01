@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Sekyu — {% if form.instance.pk %}Edit Announcement{% else %}Publish Community Announcement{% endif %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-md-10 col-lg-8">
+
+        <div class="mb-3">
+            <a href="{% url 'announcement_list' %}" class="text-decoration-none text-muted small fw-semibold">
+                <i class="bi bi-arrow-left me-1"></i>Back to Community Announcements
+            </a>
+        </div>
+
+        <div class="sk-card-elevated">
+            <div class="sk-card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <span class="text-uppercase fw-bold small d-block mb-1" style="letter-spacing: 0.08em; color: var(--sk-crimson);">
+                        HOA Broadcast Console (F-10)
+                    </span>
+                    <h1 class="h4 mb-0">
+                        {% if form.instance.pk %}Edit Community Announcement{% else %}Publish Community Announcement{% endif %}
+                    </h1>
+                </div>
+                <span class="role-tag role-tag-ADMIN">HOA Administrator</span>
+            </div>
+
+            <div class="sk-card-body">
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger alert-portal alert-portal-danger mb-3" role="alert">
+                        {% for error in form.non_field_errors %}
+                            <div><i class="bi bi-exclamation-octagon-fill me-1"></i>{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+
+                <form method="post" novalidate>
+                    {% csrf_token %}
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-8">
+                            <label for="{{ form.title.id_for_label }}" class="form-label">
+                                {{ form.title.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.title }}
+                            {% if form.title.errors %}
+                                <div class="invalid-feedback d-block text-danger small mt-1">
+                                    {% for error in form.title.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="{{ form.priority_level.id_for_label }}" class="form-label">
+                                {{ form.priority_level.label }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.priority_level }}
+                            {% if form.priority_level.errors %}
+                                <div class="invalid-feedback d-block text-danger small mt-1">
+                                    {% for error in form.priority_level.errors %}{{ error }}{% endfor %}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="{{ form.content.id_for_label }}" class="form-label">
+                            {{ form.content.label }} <span class="text-danger">*</span>
+                        </label>
+                        {{ form.content }}
+                        {% if form.content.errors %}
+                            <div class="invalid-feedback d-block text-danger small mt-1">
+                                {% for error in form.content.errors %}{{ error }}{% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="pt-3 border-top d-flex align-items-center gap-2">
+                        <button type="submit" class="btn btn-sekyu-emerald">
+                            <i class="bi bi-megaphone-fill me-1"></i>{% if form.instance.pk %}Save Changes{% else %}Publish Advisory{% endif %}
+                        </button>
+                        <a href="{% url 'announcement_list' %}" class="btn btn-outline-sekyu">
+                            Cancel
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Sekyu — Authorized Vehicle Directory &amp; Plate Lookup{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-11">
+
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-3">
+            <a href="{% url 'dashboard' %}" class="text-decoration-none text-muted small fw-semibold">
+                <i class="bi bi-arrow-left me-1"></i>Back to Dashboard
+            </a>
+        </div>
+
+        <div class="{% if user.role == 'ADMIN' %}sk-banner-admin{% else %}sk-banner-guard{% endif %} mb-4">
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+                <div>
+                    <span class="text-uppercase fw-bold d-block mb-1" style="font-size: 0.7rem; letter-spacing: 0.08em; color: #fcd34d;">
+                        <i class="bi bi-car-front-fill me-1"></i>Subdivision Vehicle Quick-Scan Directory (F-03)
+                    </span>
+                    <h1 class="h3 text-white mb-1">Authorized Resident Vehicle Lookup</h1>
+                    <p class="sk-text-on-dark-muted small mb-0">
+                        Verify resident license plates, vehicle descriptions, and HOA clearance standing at the gatehouse.
+                    </p>
+                </div>
+                <span class="role-tag role-tag-{{ user.role }}">{{ user.get_role_display }}</span>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="sk-stat-tile d-flex align-items-center gap-3">
+                    <div class="sk-stat-icon sk-stat-icon-navy">
+                        <i class="bi bi-car-front-fill"></i>
+                    </div>
+                    <div>
+                        <span class="meta-label d-block">Total Registered</span>
+                        <div class="h4 mb-0 tabular-nums">{{ total_vehicles }}</div>
+                        <span class="text-muted small">Enrolled resident vehicles</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="sk-stat-tile d-flex align-items-center gap-3">
+                    <div class="sk-stat-icon sk-stat-icon-emerald">
+                        <i class="bi bi-patch-check-fill"></i>
+                    </div>
+                    <div>
+                        <span class="meta-label d-block">HOA Cleared</span>
+                        <div class="h4 mb-0 text-success tabular-nums">{{ cleared_vehicles }}</div>
+                        <span class="text-muted small">Good Standing households</span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="sk-stat-tile d-flex align-items-center gap-3">
+                    <div class="sk-stat-icon sk-stat-icon-amber">
+                        <i class="bi bi-scooter"></i>
+                    </div>
+                    <div>
+                        <span class="meta-label d-block">Motorcycles</span>
+                        <div class="h4 mb-0 tabular-nums">{{ motorcycle_count }}</div>
+                        <span class="text-muted small">Two-wheel resident assets</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="sk-card">
+            <div class="sk-card-header d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+                <div>
+                    <h2 class="h5 mb-0">License Plate Search</h2>
+                    <span class="text-muted small">Search by plate number (with or without hyphens), model, color, street, or homeowner</span>
+                </div>
+
+                <form method="get" class="d-flex flex-wrap align-items-center gap-2">
+                    <input type="text" name="q" value="{{ search_query }}" class="form-control form-control-sm" style="width: 220px;" placeholder="Plate, model, street, owner...">
+                    <select name="type" class="form-select form-select-sm" style="width: auto;">
+                        <option value="">All Categories</option>
+                        {% for code, label in vehicle_type_choices %}
+                            <option value="{{ code }}" {% if selected_type == code %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                    <button type="submit" class="btn btn-sekyu btn-sm">Search</button>
+                    {% if search_query or selected_type %}
+                        <a href="{% url 'vehicle_directory' %}" class="btn btn-outline-sekyu btn-sm">Reset</a>
+                    {% endif %}
+                </form>
+            </div>
+
+            <div class="sk-card-body p-0">
+                {% if vehicles %}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 sk-table">
+                            <thead>
+                                <tr>
+                                    <th class="ps-4">Plate Number</th>
+                                    <th>Vehicle Details</th>
+                                    <th>Category</th>
+                                    <th>Household Unit</th>
+                                    <th>Homeowner</th>
+                                    <th class="pe-4 text-end">Gate Standing</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for vehicle in vehicles %}
+                                    <tr>
+                                        <td class="ps-4">
+                                            <span class="badge bg-dark font-mono-code fs-6 px-2 py-1">{{ vehicle.plate_number }}</span>
+                                        </td>
+                                        <td>
+                                            <div class="fw-semibold">{{ vehicle.make_model }}</div>
+                                            <div class="text-muted small">Color: {{ vehicle.color }}</div>
+                                        </td>
+                                        <td>
+                                            <span class="badge bg-light text-dark border">{{ vehicle.get_vehicle_type_display }}</span>
+                                        </td>
+                                        <td class="small fw-semibold">{{ vehicle.household.unit_label }}</td>
+                                        <td class="small">
+                                            <div>{{ vehicle.household.user.get_full_name|default:vehicle.household.user.username }}</div>
+                                            <div class="text-muted font-mono-code">@{{ vehicle.household.user.username }}</div>
+                                        </td>
+                                        <td class="pe-4 text-end">
+                                            {% if vehicle.household.is_verified_for_passes %}
+                                                <span class="status-badge-approved">
+                                                    <i class="bi bi-check-circle-fill"></i>Cleared
+                                                </span>
+                                            {% else %}
+                                                <span class="status-badge-pending">
+                                                    <i class="bi bi-exclamation-triangle-fill"></i>Restricted
+                                                </span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="p-5 text-center text-muted">
+                        <i class="bi bi-car-front fs-2 d-block mb-2"></i>
+                        <div class="fw-semibold">No registered vehicles match your lookup</div>
+                        <div class="small">Try searching with an alphanumeric plate (e.g. ABC1234) or reset the category filter.</div>
+                    </div>
+                {% endif %}
+            </div>
+
+            <div class="sk-card-footer text-muted small d-flex justify-content-between align-items-center">
+                <span><i class="bi bi-shield-lock me-1"></i>RA 10173 Notice: Vehicle directory access is restricted to on-duty guards and HOA administrators.</span>
+                <span class="font-mono-code">{{ vehicles|length }} Shown</span>
+            </div>
+        </div>
+
+    </div>
+</div>
+{% endblock %}

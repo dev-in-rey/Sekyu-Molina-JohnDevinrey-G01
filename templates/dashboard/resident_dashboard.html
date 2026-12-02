@@ -31,10 +31,13 @@
                 </div>
                 <div class="d-flex flex-wrap gap-2">
                     <a href="{% url 'household_list' %}" class="btn btn-light btn-sm fw-semibold">
-                        <i class="bi bi-houses me-1"></i>My Households ({{ my_household_count }})
+                        <i class="bi bi-houses me-1"></i>Households ({{ my_household_count }})
+                    </a>
+                    <a href="{% url 'vehicle_list' %}" class="btn btn-light btn-sm fw-semibold">
+                        <i class="bi bi-car-front-fill me-1"></i>Vehicles ({{ my_vehicle_count }})
                     </a>
                     <a href="{% url 'pass_create' %}" class="btn btn-sekyu-emerald btn-sm">
-                        <i class="bi bi-key-fill me-1"></i>Generate Visitor Pass
+                        <i class="bi bi-key-fill me-1"></i>Generate Pass
                     </a>
                     <a href="{% url 'profile' %}" class="btn btn-outline-light btn-sm">
                         <i class="bi bi-person-vcard me-1"></i>Security ID
@@ -184,6 +187,37 @@
                 </div>
             </div>
         </div>
+
+        {% if recent_announcements %}
+        <!-- Latest HOA Community Announcements (F-10) -->
+        <div class="sk-card mb-4">
+            <div class="sk-card-header d-flex justify-content-between align-items-center">
+                <div>
+                    <h2 class="h6 mb-0"><i class="bi bi-megaphone-fill me-2 text-danger"></i>HOA Community Announcements</h2>
+                    <span class="text-muted small">Latest official subdivision advisories</span>
+                </div>
+                <a href="{% url 'announcement_list' %}" class="btn btn-outline-sekyu btn-sm">View All &rarr;</a>
+            </div>
+            <div class="sk-card-body">
+                <div class="d-flex flex-column gap-2">
+                    {% for notice in recent_announcements %}
+                        <div class="p-2 px-3 rounded border d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 {% if notice.priority_level == 'URGENT' %}border-danger{% endif %}">
+                            <div>
+                                {% if notice.priority_level == "URGENT" %}
+                                    <span class="badge bg-danger me-1">URGENT</span>
+                                {% elif notice.priority_level == "HIGH" %}
+                                    <span class="status-badge-pending me-1">HIGH</span>
+                                {% endif %}
+                                <span class="fw-semibold small">{{ notice.title }}</span>
+                                <div class="text-muted small">{{ notice.content|truncatechars:120 }}</div>
+                            </div>
+                            <span class="text-muted small tabular-nums flex-shrink-0">{{ notice.created_at|date:"M d, Y" }}</span>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
 
         <!-- Resident Identity & Security Record -->
         <div class="sk-card">

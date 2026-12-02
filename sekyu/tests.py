@@ -30,8 +30,14 @@ class ProjectConfigurationAndStructureTests(TestCase):
         self.assertTrue(settings.STATICFILES_DIRS)
 
     def test_sqlite_rejection_and_env_fallback_in_settings(self):
-        # Verify SQLite is blocked when DB_ENGINE points to sqlite
-        with patch.dict(os.environ, {"DB_ENGINE": "django.db.backends.sqlite3"}):
+        # Verify SQLite is blocked when DB_ENGINE points to sqlite and fallback is disabled
+        with patch.dict(
+            os.environ,
+            {
+                "DB_ENGINE": "django.db.backends.sqlite3",
+                "ENABLE_SQLITE_FALLBACK": "False",
+            },
+        ):
             with self.assertRaises(ImproperlyConfigured):
                 importlib.reload(sekyu_settings)
 
@@ -142,12 +148,20 @@ class ProjectConfigurationAndStructureTests(TestCase):
             "households/household_form.html",
             "households/household_confirm_delete.html",
             "households/admin_household_list.html",
+            "vehicles/vehicle_list.html",
+            "vehicles/vehicle_form.html",
+            "vehicles/vehicle_confirm_delete.html",
+            "vehicles/vehicle_directory.html",
             "passes/pass_list.html",
             "passes/pass_form.html",
             "passes/pass_detail.html",
             "passes/pass_confirm_delete.html",
             "passes/guard_validate.html",
+            "passes/guard_walkin.html",
             "passes/gate_logs.html",
+            "announcements/announcement_list.html",
+            "announcements/announcement_form.html",
+            "announcements/announcement_confirm_delete.html",
         ]
         for rel_path in template_files:
             text = (base_dir / "templates" / rel_path).read_text(encoding="utf-8")

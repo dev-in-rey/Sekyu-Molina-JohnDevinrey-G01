@@ -22,6 +22,12 @@
                     <a href="{% url 'admin_household_list' %}" class="btn btn-light btn-sm fw-semibold">
                         <i class="bi bi-houses me-1"></i>Households ({{ household_count }})
                     </a>
+                    <a href="{% url 'vehicle_directory' %}" class="btn btn-light btn-sm fw-semibold">
+                        <i class="bi bi-car-front-fill me-1"></i>Vehicles ({{ vehicle_count }})
+                    </a>
+                    <a href="{% url 'announcement_list' %}" class="btn btn-light btn-sm fw-semibold">
+                        <i class="bi bi-megaphone-fill me-1"></i>Notices ({{ announcement_count }})
+                    </a>
                     <a href="{% url 'gate_log_list' %}" class="btn btn-light btn-sm fw-semibold">
                         <i class="bi bi-journal-text me-1"></i>Gate Logs ({{ gate_log_count }})
                     </a>
