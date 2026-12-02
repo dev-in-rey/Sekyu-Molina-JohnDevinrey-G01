@@ -1,0 +1,36 @@
+<section class="sk-landing-section sk-landing-section-stone" aria-labelledby="ctaHeading">
+    <div class="container">
+        <div class="sk-landing-cta-box">
+            <div class="sk-landing-cta-inner row align-items-center g-4">
+                <div class="col-lg-7">
+                    <span class="sk-hero-pill mb-3">
+                        <i class="bi bi-key-fill"></i>Sekyu Subdivision Security Portal
+                    </span>
+                    <h2 id="ctaHeading" class="h2 text-white mb-2">
+                        Ready to step into your subdivision portal?
+                    </h2>
+                    <p class="sk-text-on-dark-muted mb-0" style="max-width: 54ch;">
+                        Sign in as a verified homeowner, on-duty security guard, or HOA administrator—or create a new resident account to submit your household for HOA approval.
+                    </p>
+                </div>
+
+                <div class="col-lg-5 text-lg-end">
+                    <div class="d-flex flex-wrap justify-content-lg-end gap-2">
+                        {% if user.is_authenticated %}
+                            <a href="{% url 'dashboard' %}" class="btn btn-sekyu-emerald px-4 py-2">
+                                <i class="bi bi-speedometer2 me-1"></i>Go to My Dashboard
+                            </a>
+                        {% else %}
+                            <a href="{% url 'login' %}" class="btn btn-sekyu-emerald px-4 py-2">
+                                <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+                            </a>
+                            <a href="{% url 'signup' %}" class="btn sk-btn-ghost-light">
+                                Create Resident Account
+                            </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

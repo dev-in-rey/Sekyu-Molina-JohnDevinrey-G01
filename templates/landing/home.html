@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Sekyu — Smart Gate Access &amp; Community Security System{% endblock %}
+
+{% block nav_links %}
+    <li class="nav-item">
+        <a class="nav-link sk-nav-link sk-landing-anchor" href="#features">Features</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link sk-nav-link sk-landing-anchor" href="#how-it-works">How It Works</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link sk-nav-link sk-landing-anchor" href="#portals">Portals</a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link sk-nav-link sk-landing-anchor" href="#privacy">Privacy &amp; Uptime</a>
+    </li>
+{% endblock %}
+
+{% block nav_actions %}
+    {% if user.is_authenticated %}
+        <a href="{% url 'dashboard' %}" class="btn btn-sekyu-emerald btn-sm">
+            <i class="bi bi-speedometer2 me-1"></i>Go to My Dashboard
+        </a>
+        <a href="{% url 'profile' %}" class="d-flex align-items-center gap-2 text-decoration-none sk-user-chip" aria-label="Open my profile">
+            {% if user.profile_photo %}
+                <img src="{{ user.profile_photo.url }}" alt="{{ user.username }}" class="avatar-sm">
+            {% else %}
+                <span class="avatar-sm-placeholder">
+                    {{ user.first_name|first|default:user.username|first|upper }}
+                </span>
+            {% endif %}
+            <div class="d-none d-sm-block text-start lh-sm">
+                <span class="d-block fw-semibold small text-dark">{{ user.get_full_name|default:user.username }}</span>
+                <span class="role-tag role-tag-{{ user.role }}" style="font-size: 0.65rem; padding: 0.1rem 0.45rem;">
+                    {{ user.get_role_display }}
+                </span>
+            </div>
+        </a>
+        <form method="post" action="{% url 'logout' %}" class="d-inline m-0">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-sekyu btn-sm">
+                <i class="bi bi-box-arrow-right me-1"></i>Sign out
+            </button>
+        </form>
+    {% else %}
+        <a href="{% url 'login' %}" class="btn btn-outline-sekyu btn-sm">Sign In</a>
+        <a href="{% url 'signup' %}" class="btn btn-sekyu-emerald btn-sm">
+            <i class="bi bi-person-plus me-1"></i>Get Started
+        </a>
+    {% endif %}
+{% endblock %}
+
+{% block main_wrapper %}
+<main id="mainContent" class="flex-grow-1">
+    {% include "landing/partials/hero.html" %}
+    {% include "landing/partials/features.html" %}
+    {% include "landing/partials/how_it_works.html" %}
+    {% include "landing/partials/roles.html" %}
+    {% include "landing/partials/trust_compliance.html" %}
+    {% include "landing/partials/cta_banner.html" %}
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var navCollapse = document.getElementById("navPortal");
+    var links = Array.prototype.slice.call(document.querySelectorAll(".sk-landing-anchor"));
+
+    links.forEach(function (link) {
+        link.addEventListener("click", function () {
+            if (navCollapse && navCollapse.classList.contains("show") && typeof bootstrap !== "undefined") {
+                bootstrap.Collapse.getOrCreateInstance(navCollapse).hide();
+            }
+        });
+    });
+
+    if ("IntersectionObserver" in window && links.length) {
+        var sections = links
+            .map(function (l) { return document.querySelector(l.getAttribute("href")); })
+            .filter(Boolean);
+
+        var observer = new IntersectionObserver(
+            function (entries) {
+                entries.forEach(function (entry) {
+                    if (!entry.isIntersecting) return;
+                    var id = "#" + entry.target.id;
+                    links.forEach(function (l) {
+                        l.classList.toggle("active", l.getAttribute("href") === id);
+                    });
+                });
+            },
+            { rootMargin: "-25% 0px -60% 0px", threshold: 0.01 }
+        );
+
+        sections.forEach(function (sec) { observer.observe(sec); });
+    }
+})();
+</script>
+{% endblock %}

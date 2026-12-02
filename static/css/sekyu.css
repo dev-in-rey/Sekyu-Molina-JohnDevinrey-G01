@@ -721,18 +721,352 @@ select:focus-visible {
     border-color: #f1f5f9;
 }
 
+/* ==========================================================================
+   Landing Page Surfaces, Hierarchy & Architectural Rhythm
+   ========================================================================== */
+html {
+    scroll-behavior: smooth;
+}
+
+.sk-landing-section {
+    padding-block: clamp(3.5rem, 6vw, 5.25rem);
+    scroll-margin-top: 5.25rem;
+}
+
+.sk-landing-section-surface {
+    background-color: var(--sk-surface);
+    border-top: 1px solid var(--sk-border);
+    border-bottom: 1px solid var(--sk-border);
+}
+
+.sk-landing-section-stone {
+    background-color: var(--sk-bg);
+}
+
+.sk-landing-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--sk-emerald);
+    margin-bottom: 0.65rem;
+}
+
+.sk-landing-heading {
+    font-size: clamp(1.65rem, 2.8vw, 2.25rem);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    line-height: 1.18;
+    color: var(--sk-navy);
+    margin-bottom: 0.75rem;
+}
+
+.sk-landing-subhead {
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--sk-text-secondary);
+    max-width: 60ch;
+}
+
+/* Full-Bleed Architectural Hero */
+.sk-landing-hero {
+    background:
+        radial-gradient(circle at 86% 14%, rgba(15, 118, 110, 0.36) 0%, transparent 46%),
+        radial-gradient(circle at 12% 88%, rgba(217, 119, 6, 0.15) 0%, transparent 44%),
+        linear-gradient(150deg, #0b1220 0%, #0f172a 54%, #0d3b38 100%);
+    color: #f8fafc;
+    position: relative;
+    overflow: hidden;
+    padding-block: clamp(3.25rem, 6vw, 5.25rem);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sk-landing-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+    background-size: 28px 28px;
+    pointer-events: none;
+}
+
+.sk-landing-hero-inner {
+    position: relative;
+    z-index: 1;
+}
+
+.sk-landing-display {
+    font-size: clamp(2.1rem, 4vw, 3.2rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+    color: #ffffff;
+}
+
+.sk-landing-lead {
+    font-size: clamp(0.98rem, 1.3vw, 1.1rem);
+    line-height: 1.68;
+    color: rgba(241, 245, 249, 0.86);
+    max-width: 54ch;
+}
+
+.sk-btn-ghost-light {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    padding: 0.62rem 1.2rem;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.sk-btn-ghost-light:hover,
+.sk-btn-ghost-light:focus {
+    background-color: rgba(255, 255, 255, 0.16);
+    border-color: rgba(255, 255, 255, 0.5);
+    color: #ffffff;
+}
+
+.sk-landing-fact-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.35rem;
+    padding-top: 1.35rem;
+    margin-top: 1.75rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    font-size: 0.8125rem;
+    color: rgba(241, 245, 249, 0.84);
+}
+
+.sk-landing-fact-strip span {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+/* Hero Specimen UI Preview */
+.sk-specimen-stack {
+    position: relative;
+    max-width: 510px;
+    margin-inline: auto;
+}
+
+.sk-specimen-pass {
+    background-color: var(--sk-surface);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 16px;
+    box-shadow: 0 24px 48px -12px rgba(2, 6, 23, 0.55);
+    overflow: hidden;
+    color: var(--sk-text);
+}
+
+.sk-specimen-qr {
+    width: 96px;
+    height: 96px;
+    padding: 8px;
+    border-radius: 10px;
+    border: 1px solid var(--sk-border);
+    background-color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.sk-specimen-pin {
+    font-size: 1.95rem;
+    font-weight: 700;
+    letter-spacing: 0.22em;
+    line-height: 1.1;
+    color: var(--sk-navy);
+}
+
+.sk-specimen-body {
+    padding: 1.5rem;
+}
+
+@media (min-width: 992px) {
+    .sk-specimen-body {
+        padding-bottom: 2.1rem;
+    }
+}
+
+.sk-specimen-verdict {
+    background-color: var(--sk-surface);
+    border: 1px solid var(--sk-border);
+    border-left: 4px solid #15803d;
+    border-radius: 12px;
+    box-shadow: var(--sk-shadow-lg);
+    padding: 0.95rem 1.15rem;
+    margin-top: 0.9rem;
+    color: var(--sk-text);
+}
+
+@media (min-width: 992px) {
+    .sk-specimen-verdict {
+        margin-top: -0.85rem;
+        margin-left: 1.75rem;
+        position: relative;
+        z-index: 2;
+    }
+}
+
+/* Feature & Role Cards */
+.sk-landing-feature-card {
+    background-color: var(--sk-surface);
+    border: 1px solid var(--sk-border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    height: 100%;
+    box-shadow: var(--sk-shadow-sm);
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.sk-landing-feature-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--sk-shadow-md);
+    border-color: var(--sk-border-strong);
+}
+
+.sk-step-card {
+    background-color: var(--sk-surface-muted);
+    border: 1px solid var(--sk-border);
+    border-radius: 14px;
+    padding: 1.5rem;
+    height: 100%;
+    position: relative;
+}
+
+@media (min-width: 992px) {
+    .sk-step-col:not(:last-child) .sk-step-card::after {
+        content: "";
+        position: absolute;
+        top: 2.65rem;
+        right: -1.5rem;
+        width: 1.5rem;
+        border-top: 2px dashed var(--sk-border-strong);
+        pointer-events: none;
+    }
+}
+
+.sk-step-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 10px;
+    background-color: var(--sk-navy);
+    color: #ffffff;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    margin-bottom: 1rem;
+}
+
+.sk-role-card {
+    background-color: var(--sk-surface);
+    border: 1px solid var(--sk-border);
+    border-top-width: 3px;
+    border-radius: 14px;
+    padding: 1.6rem;
+    height: 100%;
+    box-shadow: var(--sk-shadow-sm);
+    display: flex;
+    flex-direction: column;
+}
+
+.sk-role-card-resident {
+    border-top-color: var(--sk-emerald);
+}
+
+.sk-role-card-guard {
+    border-top-color: var(--sk-amber);
+}
+
+.sk-role-card-admin {
+    border-top-color: var(--sk-crimson);
+}
+
+.sk-check-list {
+    list-style: none;
+    padding-left: 0;
+    margin-bottom: 0;
+}
+
+.sk-check-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    font-size: 0.875rem;
+    color: var(--sk-text-secondary);
+    padding-block: 0.35rem;
+}
+
+.sk-trust-item {
+    padding: 0.5rem 0;
+}
+
+@media (min-width: 768px) {
+    .sk-trust-item-bordered {
+        border-left: 1px solid var(--sk-border);
+        padding-left: 1.75rem;
+    }
+}
+
+.sk-landing-cta-box {
+    background:
+        radial-gradient(circle at 92% 18%, rgba(16, 185, 129, 0.28) 0%, transparent 45%),
+        linear-gradient(135deg, #0b1220 0%, #0f172a 52%, #0f4c46 100%);
+    border-radius: 18px;
+    padding: clamp(2.25rem, 4.5vw, 3.5rem);
+    color: #ffffff;
+    position: relative;
+    overflow: hidden;
+    box-shadow: var(--sk-shadow-lg);
+}
+
+.sk-landing-cta-box::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image:
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 28px 28px;
+    pointer-events: none;
+}
+
+.sk-landing-cta-inner {
+    position: relative;
+    z-index: 1;
+}
+
 @media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
     .sk-stat-tile,
     .sk-nav-link,
     .btn-sekyu,
     .btn-sekyu-emerald,
     .btn-outline-sekyu,
+    .sk-btn-ghost-light,
+    .sk-landing-feature-card,
     .form-control,
     .form-select {
         transition: none;
     }
 
-    .sk-stat-tile:hover {
+    .sk-stat-tile:hover,
+    .sk-landing-feature-card:hover {
         transform: none;
     }
 }

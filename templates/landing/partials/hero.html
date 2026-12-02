@@ -1,0 +1,114 @@
+<section id="top" class="sk-landing-hero" aria-labelledby="landingHeroHeading">
+    <div class="container sk-landing-hero-inner">
+        <div class="row align-items-center g-5">
+            <!-- Editorial Value Proposition -->
+            <div class="col-lg-6">
+                <div class="mb-3">
+                    <span class="sk-hero-pill">
+                        <i class="bi bi-shield-check"></i>RA 10173 Compliant &middot; Smart Gate Access
+                    </span>
+                </div>
+
+                <h1 id="landingHeroHeading" class="sk-landing-display mb-3">
+                    Replace Paper Gate Logbooks with Verified Digital Access.
+                </h1>
+
+                <p class="sk-landing-lead mb-4">
+                    Sekyu brings subdivision homeowners, on-duty security guards, and HOA administrators into one role-isolated portal—issuing time-bound QR and 4-digit PIN visitor passes, verifying entries in seconds, and protecting visitor data automatically.
+                </p>
+
+                <div class="d-flex flex-wrap align-items-center gap-2 gap-sm-3">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'dashboard' %}" class="btn btn-sekyu-emerald px-4 py-2">
+                            <i class="bi bi-speedometer2 me-1"></i>Go to My Dashboard
+                        </a>
+                        <a href="#features" class="btn sk-btn-ghost-light">
+                            Explore Features <i class="bi bi-arrow-down-short ms-1"></i>
+                        </a>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="btn btn-sekyu-emerald px-4 py-2">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Sign In to Portal
+                        </a>
+                        <a href="{% url 'signup' %}" class="btn sk-btn-ghost-light">
+                            <i class="bi bi-person-plus me-1"></i>Register as Resident
+                        </a>
+                        <a href="#how-it-works" class="small fw-semibold text-decoration-none ms-sm-1" style="color: #a7f3d0;">
+                            See how it works <i class="bi bi-arrow-down-short"></i>
+                        </a>
+                    {% endif %}
+                </div>
+
+                <div class="sk-landing-fact-strip">
+                    <span><i class="bi bi-qr-code" style="color: #6ee7b7;"></i>QR + 4-Digit PIN Passes</span>
+                    <span><i class="bi bi-shield-lock" style="color: #fcd34d;"></i>Role-Isolated RBAC</span>
+                    <span><i class="bi bi-clock-history" style="color: #7dd3fc;"></i>24h Auto PII Redaction</span>
+                </div>
+            </div>
+
+            <!-- Layered Specimen UI Preview (Zero Real PII — Illustrative Only) -->
+            <div class="col-lg-6">
+                <div class="sk-specimen-stack" aria-label="Preview of Sekyu digital visitor pass and guardhouse verification">
+                    <div class="sk-specimen-pass">
+                        <div class="sk-id-header py-3 px-4">
+                            <div class="d-flex justify-content-between align-items-start gap-2">
+                                <div>
+                                    <span class="text-uppercase fw-bold d-block mb-1" style="font-size: 0.65rem; letter-spacing: 0.1em; color: #a7f3d0;">
+                                        Specimen Pass Preview &middot; Courier / Delivery
+                                    </span>
+                                    <div class="h5 text-white mb-0">Authorized Guest Credential</div>
+                                </div>
+                                <span class="status-badge-approved">
+                                    <i class="bi bi-check-circle-fill"></i>Active
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="sk-specimen-body">
+                            <div class="d-flex flex-column flex-sm-row align-items-sm-center gap-3 pb-3 mb-3 border-bottom">
+                                <div class="sk-specimen-qr" aria-hidden="true">
+                                    <svg viewBox="0 0 29 29" width="76" height="76" xmlns="http://www.w3.org/2000/svg" role="presentation">
+                                        <rect width="29" height="29" fill="#ffffff"/>
+                                        <path fill="#0f172a" d="M1,1h7v7H1zM2,2v5h5V2zM3,3h3v3H3zM21,1h7v7h-7zM22,2v5h5V2zM23,3h3v3h-3zM1,21h7v7H1zM2,22v5h5v-5zM3,23h3v3H3zM10,2h2v2h-2zM14,2h3v2h-3zM10,6h4v2h-4zM16,6h2v4h-2zM12,10h3v3h-3zM2,11h3v2H2zM7,11h3v3H7zM18,11h4v2h-4zM24,11h3v3h-3zM2,15h4v2H2zM9,15h3v3H9zM14,15h4v2h-4zM20,15h3v4h-3zM25,16h2v3h-2zM10,20h3v2h-3zM15,19h3v3h-3zM21,21h3v3h-3zM25,21h2v2h-2zM11,24h4v3h-4zM17,24h2v3h-2zM22,25h5v2h-5z"/>
+                                    </svg>
+                                </div>
+                                <div>
+                                    <span class="meta-label d-block mb-1">4-Digit Gate Security PIN</span>
+                                    <div class="sk-specimen-pin font-mono-code tabular-nums mb-1">8056</div>
+                                    <div class="small text-muted font-mono-code">Token: SKP-8fA9...verified</div>
+                                </div>
+                            </div>
+
+                            <div class="row g-2 small">
+                                <div class="col-6">
+                                    <span class="meta-label d-block" style="font-size: 0.68rem;">Destination Unit</span>
+                                    <span class="fw-semibold text-dark">Block 5, Lot 12</span>
+                                </div>
+                                <div class="col-6">
+                                    <span class="meta-label d-block" style="font-size: 0.68rem;">Entry Mode</span>
+                                    <span class="fw-semibold text-dark">Single-Entry (BR-15)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Overlapping Guardhouse Verdict Card -->
+                    <div class="sk-specimen-verdict">
+                        <div class="d-flex justify-content-between align-items-center gap-2">
+                            <div>
+                                <span class="status-badge-approved mb-1">
+                                    <i class="bi bi-patch-check-fill"></i>Gate Clearance Granted
+                                </span>
+                                <div class="small fw-semibold text-dark">
+                                    Pass marked <span class="font-mono-code">USED</span> &middot; Guard log stamped
+                                </div>
+                            </div>
+                            <span class="badge bg-light text-dark border font-mono-code tabular-nums">
+                                <i class="bi bi-stopwatch me-1 text-success"></i>&lt; 15s
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
