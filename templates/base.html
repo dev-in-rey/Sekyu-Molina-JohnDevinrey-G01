@@ -25,7 +25,7 @@
 
     <nav class="navbar navbar-expand-lg sk-navbar sticky-top">
         <div class="container">
-            <a class="sk-brand" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'login' %}{% endif %}">
+            <a class="sk-brand" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'landing' %}{% endif %}">
                 <span class="sk-brand-mark">
                     <img src="{% static 'img/sekyu-logo.png' %}" alt="Sekyu Logo" class="sk-brand-logo">
                 </span>
@@ -41,6 +41,7 @@
 
             <div class="collapse navbar-collapse" id="navPortal">
                 <ul class="navbar-nav me-auto ms-lg-4 my-2 my-lg-0 gap-1">
+                    {% block nav_links %}
                     {% if user.is_authenticated %}
                         {% with current_url=request.resolver_match.url_name %}
                             {% if user.role == "RESIDENT" %}
@@ -139,9 +140,11 @@
                             </li>
                         {% endwith %}
                     {% endif %}
+                    {% endblock %}
                 </ul>
 
                 <div class="d-flex align-items-center justify-content-between justify-content-lg-end gap-3 sk-navbar-actions">
+                    {% block nav_actions %}
                     {% if user.is_authenticated %}
                         <a href="{% url 'profile' %}" class="d-flex align-items-center gap-2 text-decoration-none sk-user-chip" aria-label="Open my profile">
                             {% if user.profile_photo %}
@@ -170,6 +173,7 @@
                             <i class="bi bi-person-plus me-1"></i>Register
                         </a>
                     {% endif %}
+                    {% endblock %}
                 </div>
             </div>
         </div>
@@ -208,11 +212,13 @@
     </div>
     {% endif %}
 
+    {% block main_wrapper %}
     <main id="mainContent" class="flex-grow-1 py-4 py-md-5">
         <div class="container">
             {% block content %}{% endblock %}
         </div>
     </main>
+    {% endblock %}
 
     <footer class="py-4 border-top mt-auto bg-white">
         <div class="container">

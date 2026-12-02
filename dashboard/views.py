@@ -34,6 +34,16 @@ class RoleRequiredMixin(LoginRequiredMixin, UserPassesTestMixin):
         )
 
 
+class LandingPageView(TemplateView):
+    """
+    Public entry point for Sekyu Smart Gate Access (/).
+    Exposes zero resident/visitor PII in compliance with Republic Act No. 10173.
+    Authenticated users retain access with role-aware 'Go to My Dashboard' CTAs.
+    """
+
+    template_name = "landing/home.html"
+
+
 class DashboardRedirectView(LoginRequiredMixin, RedirectView):
     """
     Routes each logged-in user directly to the dashboard matching their role.
