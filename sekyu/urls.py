@@ -13,6 +13,10 @@ urlpatterns = [
 
 if "passes" in settings.INSTALLED_APPS:  # pragma: no branch
     urlpatterns.insert(4, path("passes/", include("passes.urls")))
+if "vehicles" in settings.INSTALLED_APPS:  # pragma: no branch
+    urlpatterns.insert(4, path("vehicles/", include("vehicles.urls")))
+if "announcements" in settings.INSTALLED_APPS:  # pragma: no branch
+    urlpatterns.insert(4, path("announcements/", include("announcements.urls")))
 
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
