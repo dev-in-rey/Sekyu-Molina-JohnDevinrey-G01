@@ -62,17 +62,46 @@
             </div>
 
             <div class="sk-card-body">
-                <!-- High-Contrast 4-Digit Security PIN Display -->
-                <div class="p-4 mb-4 rounded-3 border text-center" style="background-color: var(--sk-surface-muted);">
-                    <span class="meta-label d-block mb-1">Guardhouse 4-Digit Security PIN (BR-10)</span>
-                    <div class="display-4 fw-bold font-mono-code tabular-nums mb-2" style="letter-spacing: 0.25em; color: var(--sk-navy);">
-                        {{ visitor_pass.access_pin }}
-                    </div>
-                    <div class="small text-muted">
-                        Present this 4-digit PIN to the Security Guard on duty at the subdivision checkpoint.
-                    </div>
-                    <div class="mt-2 small font-mono-code text-muted">
-                        Token ID: {{ visitor_pass.qr_token }}
+                <!-- High-Contrast 4-Digit Security PIN & Scannable QR Code Display (F-04) -->
+                <div class="p-4 mb-4 rounded-3 border" style="background-color: var(--sk-surface-muted);">
+                    <div class="row align-items-center g-4 text-center text-md-start">
+                        <div class="col-md-5 text-center">
+                            <img
+                                src="{% url 'pass_qr_image' visitor_pass.pk %}"
+                                alt="Visitor Pass QR Code for {{ visitor_pass.visitor_name }}"
+                                class="img-fluid rounded-3 border bg-white p-2 shadow-sm"
+                                style="max-width: 190px;"
+                            >
+                            <div class="mt-2 d-flex flex-wrap justify-content-center gap-2">
+                                <a href="{% url 'pass_qr_image' visitor_pass.pk %}?download=1" class="btn btn-outline-sekyu btn-sm">
+                                    <i class="bi bi-download me-1"></i>Download QR
+                                </a>
+                                <button
+                                    type="button"
+                                    class="btn btn-sekyu-emerald btn-sm"
+                                    id="sharePassBtn"
+                                    data-visitor="{{ visitor_pass.visitor_name }}"
+                                    data-pin="{{ visitor_pass.access_pin }}"
+                                    data-unit="{{ visitor_pass.household.unit_label }}"
+                                    data-token="{{ visitor_pass.qr_token }}"
+                                >
+                                    <i class="bi bi-share-fill me-1"></i>Share Pass
+                                </button>
+                            </div>
+                            <div id="shareFeedback" class="small sk-text-emerald fw-semibold mt-1 d-none" aria-live="polite"></div>
+                        </div>
+                        <div class="col-md-7 text-center text-md-start">
+                            <span class="meta-label d-block mb-1">Guardhouse 4-Digit Security PIN (BR-10)</span>
+                            <div class="display-4 fw-bold font-mono-code tabular-nums mb-2" style="letter-spacing: 0.25em; color: var(--sk-navy);">
+                                {{ visitor_pass.access_pin }}
+                            </div>
+                            <div class="small text-muted">
+                                Present the QR code or 4-digit PIN to the Security Guard on duty at the subdivision checkpoint.
+                            </div>
+                            <div class="mt-2 small font-mono-code text-muted text-break">
+                                Token ID: {{ visitor_pass.qr_token }}
+                            </div>
+                        </div>
                     </div>
                 </div>
 
@@ -184,4 +213,37 @@
 
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    var shareBtn = document.getElementById("sharePassBtn");
+    var feedback = document.getElementById("shareFeedback");
+    if (!shareBtn) return;
+
+    shareBtn.addEventListener("click", function () {
+        var text =
+            "Sekyu Visitor Pass for " +
+            shareBtn.getAttribute("data-visitor") +
+            "\nDestination: " +
+            shareBtn.getAttribute("data-unit") +
+            "\n4-Digit Gate PIN: " +
+            shareBtn.getAttribute("data-pin") +
+            "\nQR Token: " +
+            shareBtn.getAttribute("data-token");
+
+        if (navigator.share) {
+            navigator.share({ title: "Sekyu Digital Visitor Pass", text: text }).catch(function () {});
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+                if (feedback) {
+                    feedback.textContent = "Pass details copied to clipboard!";
+                    feedback.classList.remove("d-none");
+                }
+            });
+        }
+    });
+})();
+</script>
 {% endblock %}

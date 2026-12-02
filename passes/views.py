@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
 from django.contrib.messages.views import SuccessMessageMixin
@@ -8,6 +9,7 @@ from django.db.models.deletion import ProtectedError
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.utils import timezone
+from django.utils.dateparse import parse_date
 from django.views import View
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
@@ -252,6 +254,7 @@ class GuardPassValidateView(RoleRequiredMixin, View):
         result = {
             "outcome": payload.get("outcome"),
             "pin": payload.get("pin"),
+            "credential_label": payload.get("credential_label", "PIN"),
             "reason": payload.get("reason"),
         }
         pass_id = payload.get("visitor_pass_id")
@@ -299,30 +302,43 @@ class GuardPassValidateView(RoleRequiredMixin, View):
         if not form.is_valid():
             messages.error(
                 request,
-                "Invalid PIN format. Please enter an exact 4-digit numeric PIN (BR-10).",
+                "Invalid credential format. Please enter an exact 4-digit numeric PIN or valid Sekyu QR token (BR-10 / BR-11).",
             )
             return render(request, self.template_name, self._get_context(form=form))
 
-        pin = form.cleaned_data["access_pin"]
+        pin = form.cleaned_data.get("access_pin", "")
+        qr_token = form.cleaned_data.get("qr_token", "")
         remarks = (form.cleaned_data.get("remarks") or "").strip()
+        using_qr = bool(qr_token)
+        credential_value = qr_token if using_qr else pin
+        credential_label = "QR Token" if using_qr else "PIN"
+        sync_status = (
+            GateAccessLog.SyncStatus.PENDING_SYNC
+            if getattr(settings, "USING_SQLITE_FALLBACK", False)
+            else GateAccessLog.SyncStatus.SYNCED
+        )
 
         now = timezone.now()
         with transaction.atomic():
-            candidates = list(
+            base_qs = (
                 VisitorPass.objects.select_for_update(of=("self",))
                 .select_related("household", "household__user")
-                .filter(access_pin=pin)
-                .order_by("-created_at")
             )
+            if using_qr:
+                candidates = list(base_qs.filter(qr_token=qr_token).order_by("-created_at"))
+            else:
+                candidates = list(base_qs.filter(access_pin=pin).order_by("-created_at"))
+
             if not candidates:
                 messages.error(
                     request,
-                    f"Gate Clearance DENIED: No visitor pass found matching 4-digit PIN '{pin}'.",
+                    f"Gate Clearance DENIED: No visitor pass found matching {credential_label} '{credential_value}'.",
                 )
                 request.session[self.SESSION_RESULT_KEY] = {
                     "outcome": "NOT_FOUND",
-                    "pin": pin,
-                    "reason": "No issued visitor pass matches this 4-digit security PIN.",
+                    "pin": credential_value,
+                    "credential_label": credential_label,
+                    "reason": f"No issued visitor pass matches this {credential_label.lower()}.",
                 }
                 return redirect("guard_pass_validate")
 
@@ -348,6 +364,7 @@ class GuardPassValidateView(RoleRequiredMixin, View):
                     visitor_type=visitor_pass.visitor_type,
                     entry_timestamp=now,
                     verification_status=GateAccessLog.VerificationStatus.DENIED,
+                    sync_status=sync_status,
                     remarks=remarks or reason,
                 )
                 messages.error(
@@ -364,6 +381,7 @@ class GuardPassValidateView(RoleRequiredMixin, View):
                     visitor_type=visitor_pass.visitor_type,
                     entry_timestamp=now,
                     verification_status=GateAccessLog.VerificationStatus.DENIED,
+                    sync_status=sync_status,
                     remarks=remarks or reason,
                 )
                 messages.error(
@@ -380,6 +398,7 @@ class GuardPassValidateView(RoleRequiredMixin, View):
                     visitor_type=visitor_pass.visitor_type,
                     entry_timestamp=now,
                     verification_status=GateAccessLog.VerificationStatus.DENIED,
+                    sync_status=sync_status,
                     remarks=remarks or reason,
                 )
                 messages.error(
@@ -396,6 +415,7 @@ class GuardPassValidateView(RoleRequiredMixin, View):
                     visitor_type=visitor_pass.visitor_type,
                     entry_timestamp=now,
                     verification_status=GateAccessLog.VerificationStatus.DENIED,
+                    sync_status=sync_status,
                     remarks=remarks or reason,
                 )
                 messages.error(
@@ -408,7 +428,11 @@ class GuardPassValidateView(RoleRequiredMixin, View):
                 else:
                     visitor_pass.status = VisitorPass.Status.USED
                 visitor_pass.save(update_fields=["status"])
-                reason = "4-digit PIN verified at guardhouse checkpoint."
+                reason = (
+                    "QR token verified at guardhouse checkpoint."
+                    if using_qr
+                    else "4-digit PIN verified at guardhouse checkpoint."
+                )
                 log = GateAccessLog.objects.create(
                     guard_user=request.user,
                     visitor_pass=visitor_pass,
@@ -417,6 +441,7 @@ class GuardPassValidateView(RoleRequiredMixin, View):
                     visitor_type=visitor_pass.visitor_type,
                     entry_timestamp=now,
                     verification_status=GateAccessLog.VerificationStatus.GRANTED,
+                    sync_status=sync_status,
                     remarks=remarks or reason,
                 )
                 messages.success(
@@ -426,12 +451,45 @@ class GuardPassValidateView(RoleRequiredMixin, View):
 
         request.session[self.SESSION_RESULT_KEY] = {
             "outcome": log.verification_status,
-            "pin": pin,
+            "pin": credential_value,
+            "credential_label": credential_label,
             "visitor_pass_id": visitor_pass.pk,
             "log_id": log.pk,
             "reason": reason,
         }
         return redirect("guard_pass_validate")
+
+
+def filter_gate_logs(request):
+    qs = GateAccessLog.objects.select_related(
+        "household", "household__user", "guard_user", "visitor_pass"
+    )
+    status_filter = request.GET.get("status", "").strip().upper()
+    valid_statuses = {
+        choice[0] for choice in GateAccessLog.VerificationStatus.choices
+    }
+    if status_filter in valid_statuses:
+        qs = qs.filter(verification_status=status_filter)
+
+    search_q = request.GET.get("q", "").strip()
+    if search_q:
+        qs = qs.filter(
+            Q(visitor_name__icontains=search_q)
+            | Q(household__street_name__icontains=search_q)
+            | Q(guard_user__username__icontains=search_q)
+            | Q(visitor_pass__access_pin__icontains=search_q)
+            | Q(remarks__icontains=search_q)
+        )
+
+    date_from = parse_date(request.GET.get("date_from", "").strip())
+    if date_from:
+        qs = qs.filter(entry_timestamp__date__gte=date_from)
+
+    date_to = parse_date(request.GET.get("date_to", "").strip())
+    if date_to:
+        qs = qs.filter(entry_timestamp__date__lte=date_to)
+
+    return qs.order_by("-entry_timestamp")
 
 
 class GateAccessLogListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
@@ -447,25 +505,7 @@ class GateAccessLogListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
         )
 
     def get_queryset(self):
-        qs = GateAccessLog.objects.select_related(
-            "household", "household__user", "guard_user", "visitor_pass"
-        )
-        status_filter = self.request.GET.get("status", "").strip().upper()
-        valid_statuses = {
-            choice[0] for choice in GateAccessLog.VerificationStatus.choices
-        }
-        if status_filter in valid_statuses:
-            qs = qs.filter(verification_status=status_filter)
-
-        search_q = self.request.GET.get("q", "").strip()
-        if search_q:
-            qs = qs.filter(
-                Q(visitor_name__icontains=search_q)
-                | Q(household__street_name__icontains=search_q)
-                | Q(guard_user__username__icontains=search_q)
-                | Q(visitor_pass__access_pin__icontains=search_q)
-            )
-        return qs.order_by("-entry_timestamp")
+        return filter_gate_logs(self.request)
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -482,7 +522,10 @@ class GateAccessLogListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
             inside_count=Count(
                 "id",
                 filter=Q(
-                    verification_status=GateAccessLog.VerificationStatus.GRANTED,
+                    verification_status__in=[
+                        GateAccessLog.VerificationStatus.GRANTED,
+                        GateAccessLog.VerificationStatus.MANUAL_OVERRIDE,
+                    ],
                     exit_timestamp__isnull=True,
                 ),
             ),
@@ -490,6 +533,8 @@ class GateAccessLogListView(LoginRequiredMixin, UserPassesTestMixin, ListView):
         context.update(counts)
         context["selected_status"] = self.request.GET.get("status", "ALL").strip().upper()
         context["search_query"] = self.request.GET.get("q", "").strip()
+        context["date_from"] = self.request.GET.get("date_from", "").strip()
+        context["date_to"] = self.request.GET.get("date_to", "").strip()
         context["verification_choices"] = GateAccessLog.VerificationStatus.choices
         return context
 
@@ -500,10 +545,13 @@ class RecordGateExitView(RoleRequiredMixin, View):
     def post(self, request, pk, *args, **kwargs):
         with transaction.atomic():
             log = get_object_or_404(GateAccessLog.objects.select_for_update(), pk=pk)
-            if log.verification_status != GateAccessLog.VerificationStatus.GRANTED:
+            if log.verification_status not in (
+                GateAccessLog.VerificationStatus.GRANTED,
+                GateAccessLog.VerificationStatus.MANUAL_OVERRIDE,
+            ):
                 messages.warning(
                     request,
-                    "Exit timestamps can only be recorded for granted gate entries.",
+                    "Exit timestamps can only be recorded for granted or manual-override gate entries.",
                 )
             elif log.exit_timestamp is not None:
                 messages.info(
