@@ -104,6 +104,8 @@ class ProjectConfigurationAndStructureTests(TestCase):
             ".coveragerc",
             ".env.example",
             "static/css/sekyu.css",
+            "static/css/landing.css",
+            "static/js/landing.js",
             "static/img/sekyu-logo.png",
             "static/img/favicon.ico",
             "static/img/favicon.png",
@@ -173,6 +175,7 @@ class ProjectConfigurationAndStructureTests(TestCase):
         # Ensure modular landing partials also contain zero |safe filters
         for partial_name in (
             "hero.html",
+            "problem_solution.html",
             "features.html",
             "how_it_works.html",
             "roles.html",

@@ -276,6 +276,20 @@ class LandingPageTests(TestCase):
         self.assertContains(resp, reverse("signup"))
         self.assertContains(resp, "Sign In to Portal")
         self.assertNotContains(resp, "Go to My Dashboard")
+        # Dedicated 7-slice landing assets and landmarks
+        self.assertContains(resp, "css/landing.css")
+        self.assertContains(resp, "js/landing.js")
+        self.assertContains(resp, "sk-slice-rail")
+        for slice_id in (
+            'id="top"',
+            'id="why-sekyu"',
+            'id="features"',
+            'id="how-it-works"',
+            'id="portals"',
+            'id="privacy"',
+            'id="get-started"',
+        ):
+            self.assertContains(resp, slice_id)
         # RA 10173 privacy guarantee: no real user records leaked on public root
         self.assertNotContains(resp, "landing.photo@sekyu.ph")
         self.assertNotContains(resp, "landing_res_photo")
@@ -287,6 +301,7 @@ class LandingPageTests(TestCase):
         self.assertEqual(resp_photo.status_code, 200)
         self.assertContains(resp_photo, "Go to My Dashboard")
         self.assertContains(resp_photo, reverse("dashboard"))
+        self.assertContains(resp_photo, "My Security Profile")
         self.assertNotContains(resp_photo, "Register as Resident")
 
         # Authenticated user without profile photo (exercises avatar placeholder branch)
@@ -295,3 +310,10 @@ class LandingPageTests(TestCase):
         self.assertEqual(resp_plain.status_code, 200)
         self.assertContains(resp_plain, "Go to My Dashboard")
         self.assertContains(resp_plain, "Security Guard")
+
+    def test_landing_page_integrates_fallback_alert_band(self):
+        with self.settings(USING_SQLITE_FALLBACK=True):
+            resp = self.client.get(reverse("landing"))
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "sk-landing-alerts-band")
+        self.assertContains(resp, "Offline Fallback Mode Active (SQLite)")

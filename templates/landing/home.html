@@ -3,58 +3,104 @@
 
 {% block title %}Sekyu — Smart Gate Access &amp; Community Security System{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/landing.css' %}?v=2">
+{% endblock %}
+
+{% block body_class %}d-flex flex-column min-vh-100 sk-landing-body{% endblock %}
+
+{% block navbar_expand_class %}navbar-expand-xl{% endblock %}
+
 {% block nav_links %}
+    <li class="nav-item">
+        <a class="nav-link sk-nav-link sk-landing-anchor" href="#why-sekyu">Why Sekyu</a>
+    </li>
     <li class="nav-item">
         <a class="nav-link sk-nav-link sk-landing-anchor" href="#features">Features</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link sk-nav-link sk-landing-anchor" href="#how-it-works">How It Works</a>
+        <a class="nav-link sk-nav-link sk-landing-anchor" href="#how-it-works">Workflow</a>
     </li>
     <li class="nav-item">
         <a class="nav-link sk-nav-link sk-landing-anchor" href="#portals">Portals</a>
     </li>
     <li class="nav-item">
-        <a class="nav-link sk-nav-link sk-landing-anchor" href="#privacy">Privacy &amp; Uptime</a>
+        <a class="nav-link sk-nav-link sk-landing-anchor" href="#privacy">Privacy</a>
     </li>
 {% endblock %}
 
 {% block nav_actions %}
-    {% if user.is_authenticated %}
-        <a href="{% url 'dashboard' %}" class="btn btn-sekyu-emerald btn-sm">
-            <i class="bi bi-speedometer2 me-1"></i>Go to My Dashboard
-        </a>
-        <a href="{% url 'profile' %}" class="d-flex align-items-center gap-2 text-decoration-none sk-user-chip" aria-label="Open my profile">
-            {% if user.profile_photo %}
-                <img src="{{ user.profile_photo.url }}" alt="{{ user.username }}" class="avatar-sm">
-            {% else %}
-                <span class="avatar-sm-placeholder">
-                    {{ user.first_name|first|default:user.username|first|upper }}
-                </span>
-            {% endif %}
-            <div class="d-none d-sm-block text-start lh-sm">
-                <span class="d-block fw-semibold small text-dark">{{ user.get_full_name|default:user.username }}</span>
-                <span class="role-tag role-tag-{{ user.role }}" style="font-size: 0.65rem; padding: 0.1rem 0.45rem;">
-                    {{ user.get_role_display }}
-                </span>
-            </div>
-        </a>
-        <form method="post" action="{% url 'logout' %}" class="d-inline m-0">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-outline-sekyu btn-sm">
-                <i class="bi bi-box-arrow-right me-1"></i>Sign out
-            </button>
-        </form>
-    {% else %}
-        <a href="{% url 'login' %}" class="btn btn-outline-sekyu btn-sm">Sign In</a>
-        <a href="{% url 'signup' %}" class="btn btn-sekyu-emerald btn-sm">
-            <i class="bi bi-person-plus me-1"></i>Get Started
-        </a>
-    {% endif %}
+    <div class="d-flex flex-wrap flex-xl-nowrap align-items-center gap-2 sk-landing-nav-actions">
+        {% if user.is_authenticated %}
+            <a href="{% url 'dashboard' %}" class="btn btn-sekyu-emerald btn-sm">
+                <i class="bi bi-speedometer2 me-1"></i>Go to My Dashboard
+            </a>
+            <a href="{% url 'profile' %}" class="d-flex align-items-center gap-2 text-decoration-none sk-user-chip" aria-label="Open my profile">
+                {% if user.profile_photo %}
+                    <img src="{{ user.profile_photo.url }}" alt="{{ user.username }}" class="avatar-sm">
+                {% else %}
+                    <span class="avatar-sm-placeholder">
+                        {{ user.first_name|first|default:user.username|first|upper }}
+                    </span>
+                {% endif %}
+                <div class="d-none d-sm-block text-start lh-sm">
+                    <span class="d-block fw-semibold small text-dark text-nowrap">{{ user.get_full_name|default:user.username }}</span>
+                    <span class="role-tag role-tag-{{ user.role }}" style="font-size: 0.65rem; padding: 0.1rem 0.45rem;">
+                        {{ user.get_role_display }}
+                    </span>
+                </div>
+            </a>
+            <form method="post" action="{% url 'logout' %}" class="d-inline m-0">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-sekyu btn-sm">
+                    <i class="bi bi-box-arrow-right me-1"></i>Sign out
+                </button>
+            </form>
+        {% else %}
+            <a href="{% url 'login' %}" class="btn btn-outline-sekyu btn-sm">Sign In</a>
+            <a href="{% url 'signup' %}" class="btn btn-sekyu-emerald btn-sm">
+                <i class="bi bi-person-plus me-1"></i>Get Started
+            </a>
+        {% endif %}
+    </div>
 {% endblock %}
 
+{% block navbar_extra %}
+    <div class="sk-scroll-progress" aria-hidden="true">
+        <div class="sk-scroll-progress-bar" id="skScrollProgress"></div>
+    </div>
+{% endblock %}
+
+{% block alerts_shell_class %}sk-landing-alerts-band{% endblock %}
+
 {% block main_wrapper %}
+<nav class="sk-slice-rail" aria-label="Landing page sections">
+    <a class="sk-rail-dot is-active" href="#top" aria-label="Slice 01: Overview">
+        <span class="sk-rail-label">01 &middot; Overview</span>
+    </a>
+    <a class="sk-rail-dot" href="#why-sekyu" aria-label="Slice 02: Why Sekyu">
+        <span class="sk-rail-label">02 &middot; Why Sekyu</span>
+    </a>
+    <a class="sk-rail-dot" href="#features" aria-label="Slice 03: Core Capabilities">
+        <span class="sk-rail-label">03 &middot; Capabilities</span>
+    </a>
+    <a class="sk-rail-dot" href="#how-it-works" aria-label="Slice 04: Gatehouse Flow">
+        <span class="sk-rail-label">04 &middot; Workflow</span>
+    </a>
+    <a class="sk-rail-dot" href="#portals" aria-label="Slice 05: Role Portals">
+        <span class="sk-rail-label">05 &middot; Portals</span>
+    </a>
+    <a class="sk-rail-dot" href="#privacy" aria-label="Slice 06: Privacy and Resilience">
+        <span class="sk-rail-label">06 &middot; Privacy</span>
+    </a>
+    <a class="sk-rail-dot" href="#get-started" aria-label="Slice 07: Get Started">
+        <span class="sk-rail-label">07 &middot; Portal Access</span>
+    </a>
+</nav>
+
 <main id="mainContent" class="flex-grow-1">
     {% include "landing/partials/hero.html" %}
+    {% include "landing/partials/problem_solution.html" %}
     {% include "landing/partials/features.html" %}
     {% include "landing/partials/how_it_works.html" %}
     {% include "landing/partials/roles.html" %}
@@ -63,40 +109,66 @@
 </main>
 {% endblock %}
 
+{% block footer_wrapper %}
+<footer class="sk-landing-footer mt-auto">
+    <div class="container">
+        <div class="row g-4 pb-4 border-bottom border-white border-opacity-10">
+            <div class="col-lg-5">
+                <div class="d-flex align-items-center gap-2 mb-3">
+                    <span class="sk-brand-mark" style="width: 36px; height: 36px;">
+                        <img src="{% static 'img/sekyu-logo.png' %}" alt="Sekyu" class="sk-brand-logo">
+                    </span>
+                    <div>
+                        <span class="d-block fw-bold text-white lh-sm">Sekyu</span>
+                        <span class="text-uppercase fw-bold" style="font-size: 0.65rem; letter-spacing: 0.08em; color: #6ee7b7;">
+                            Smart Gate Access
+                        </span>
+                    </div>
+                </div>
+                <p class="small mb-3" style="max-width: 44ch; color: var(--sk-text-dark-muted);">
+                    Digitizing Philippine residential subdivision guardhouses with HOA-verified household profiles, QR and 4-digit PIN passes, immutable audit logs, and automated RA 10173 data privacy compliance.
+                </p>
+                <span class="sk-hero-pill" style="font-size: 0.66rem;">
+                    <i class="bi bi-lock-fill"></i>Republic Act No. 10173 Protected
+                </span>
+            </div>
+
+            <div class="col-6 col-lg-3">
+                <h2 class="h6 text-white mb-3">Explore Slices</h2>
+                <ul class="list-unstyled d-flex flex-column gap-2 mb-0">
+                    <li><a class="sk-landing-footer-link" href="#why-sekyu">02 &middot; Why Sekyu</a></li>
+                    <li><a class="sk-landing-footer-link" href="#features">03 &middot; Core Modules</a></li>
+                    <li><a class="sk-landing-footer-link" href="#how-it-works">04 &middot; Gatehouse Flow</a></li>
+                    <li><a class="sk-landing-footer-link" href="#portals">05 &middot; Role Portals</a></li>
+                    <li><a class="sk-landing-footer-link" href="#privacy">06 &middot; Privacy &amp; Uptime</a></li>
+                </ul>
+            </div>
+
+            <div class="col-6 col-lg-4">
+                <h2 class="h6 text-white mb-3">Portal Access</h2>
+                <ul class="list-unstyled d-flex flex-column gap-2 mb-3">
+                    {% if user.is_authenticated %}
+                        <li><a class="sk-landing-footer-link" href="{% url 'dashboard' %}">Go to My Dashboard</a></li>
+                        <li><a class="sk-landing-footer-link" href="{% url 'profile' %}">My Security Profile</a></li>
+                    {% else %}
+                        <li><a class="sk-landing-footer-link" href="{% url 'login' %}">Sign In to Portal</a></li>
+                        <li><a class="sk-landing-footer-link" href="{% url 'signup' %}">Resident Self-Registration</a></li>
+                    {% endif %}
+                </ul>
+                <div class="small" style="color: #94a3b8;">
+                    <i class="bi bi-database-check me-1 text-success"></i>3NF PostgreSQL + SQLite Offline Fallback
+                </div>
+            </div>
+        </div>
+
+        <div class="pt-3 d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 small" style="color: #94a3b8;">
+            <span><strong class="text-white">Sekyu</strong> &middot; Smart Gate Access &amp; Community Security System</span>
+            <a class="sk-landing-footer-link" href="#top"><i class="bi bi-arrow-up-short me-1"></i>Back to top</a>
+        </div>
+    </div>
+</footer>
+{% endblock %}
+
 {% block extra_js %}
-<script>
-(function () {
-    var navCollapse = document.getElementById("navPortal");
-    var links = Array.prototype.slice.call(document.querySelectorAll(".sk-landing-anchor"));
-
-    links.forEach(function (link) {
-        link.addEventListener("click", function () {
-            if (navCollapse && navCollapse.classList.contains("show") && typeof bootstrap !== "undefined") {
-                bootstrap.Collapse.getOrCreateInstance(navCollapse).hide();
-            }
-        });
-    });
-
-    if ("IntersectionObserver" in window && links.length) {
-        var sections = links
-            .map(function (l) { return document.querySelector(l.getAttribute("href")); })
-            .filter(Boolean);
-
-        var observer = new IntersectionObserver(
-            function (entries) {
-                entries.forEach(function (entry) {
-                    if (!entry.isIntersecting) return;
-                    var id = "#" + entry.target.id;
-                    links.forEach(function (l) {
-                        l.classList.toggle("active", l.getAttribute("href") === id);
-                    });
-                });
-            },
-            { rootMargin: "-25% 0px -60% 0px", threshold: 0.01 }
-        );
-
-        sections.forEach(function (sec) { observer.observe(sec); });
-    }
-})();
-</script>
+<script src="{% static 'js/landing.js' %}?v=2" defer></script>
 {% endblock %}
