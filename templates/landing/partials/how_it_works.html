@@ -1,0 +1,276 @@
+<section id="how-it-works" data-sk-slice="4" class="sk-slice sk-slice-navy" aria-labelledby="workflowHeading">
+    <div class="container">
+        <div class="row justify-content-between align-items-end mb-4 mb-lg-5 gy-3 sk-reveal">
+            <div class="col-lg-7">
+                <span class="sk-slice-eyebrow sk-slice-eyebrow-dark">
+                    <span class="sk-slice-index sk-slice-index-dark font-mono-code">04</span>
+                    End-to-End Gatehouse Flow
+                </span>
+                <h2 id="workflowHeading" class="sk-slice-heading sk-slice-heading-dark mb-0">
+                    Four Accountable Steps from Registration to Audited Clearance
+                </h2>
+            </div>
+            <div class="col-lg-5">
+                <p class="sk-slice-subhead sk-slice-subhead-dark mb-0">
+                    Select any stage below to preview how residents, security guards, and HOA officers coordinate each checkpoint handoff.
+                </p>
+            </div>
+        </div>
+
+        <div class="row g-4 align-items-stretch">
+            <!-- Left: Connected Interactive Step Rail -->
+            <div class="col-lg-5 sk-reveal">
+                <div class="sk-workflow-rail" role="tablist" aria-label="Sekyu gatehouse workflow steps">
+                    <button
+                        type="button"
+                        class="sk-workflow-step is-active"
+                        role="tab"
+                        aria-selected="true"
+                        aria-controls="skWorkflowPanel1"
+                        id="skWorkflowTab1"
+                        data-step-trigger="1"
+                    >
+                        <span class="sk-workflow-num font-mono-code">01</span>
+                        <span>
+                            <span class="d-block fw-bold text-white mb-1">Register &amp; Verify Unit</span>
+                            <span class="d-block small">
+                                Homeowners sign up, register their subdivision Block &amp; Lot, and receive HOA Administrator Good Standing clearance.
+                            </span>
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="sk-workflow-step"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="skWorkflowPanel2"
+                        id="skWorkflowTab2"
+                        data-step-trigger="2"
+                    >
+                        <span class="sk-workflow-num font-mono-code">02</span>
+                        <span>
+                            <span class="d-block fw-bold text-white mb-1">Issue QR or 4-Digit PIN</span>
+                            <span class="d-block small">
+                                Verified residents generate a time-bound visitor pass for guests, couriers, or contractors and share the QR code or 4-digit PIN.
+                            </span>
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="sk-workflow-step"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="skWorkflowPanel3"
+                        id="skWorkflowTab3"
+                        data-step-trigger="3"
+                    >
+                        <span class="sk-workflow-num font-mono-code">03</span>
+                        <span>
+                            <span class="d-block fw-bold text-white mb-1">Validate at the Gate</span>
+                            <span class="d-block small">
+                                Guards scan the QR pass via camera or tap the 4-digit PIN on the kiosk keypad—stamping entry and consuming single-entry passes.
+                            </span>
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
+                        class="sk-workflow-step"
+                        role="tab"
+                        aria-selected="false"
+                        aria-controls="skWorkflowPanel4"
+                        id="skWorkflowTab4"
+                        data-step-trigger="4"
+                    >
+                        <span class="sk-workflow-num font-mono-code">04</span>
+                        <span>
+                            <span class="d-block fw-bold text-white mb-1">Log Exit, Audit &amp; Mask</span>
+                            <span class="d-block small">
+                                Guards record departure timestamps, HOA admins export CSV/PDF logs, and visitor PII auto-masks 24 hours after expiration.
+                            </span>
+                        </span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Right: Live Specimen Stage -->
+            <div class="col-lg-7 sk-reveal">
+                <div class="sk-workflow-stage d-flex flex-column justify-content-between">
+                    <div class="d-flex justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom border-white border-opacity-10">
+                        <span class="text-uppercase fw-bold small" style="letter-spacing: 0.08em; color: #6ee7b7;">
+                            <i class="bi bi-display me-1"></i>Interactive Workflow Preview
+                        </span>
+                        <span class="badge bg-white bg-opacity-10 text-white border border-white border-opacity-25 font-mono-code">
+                            Illustrative Specimen
+                        </span>
+                    </div>
+
+                    <!-- Stage 1 Panel -->
+                    <div id="skWorkflowPanel1" class="sk-workflow-panel my-auto" role="tabpanel" aria-labelledby="skWorkflowTab1" data-step-panel="1">
+                        <div class="sk-stage-surface">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+                                <div>
+                                    <span class="meta-label d-block">Step 01 &middot; Homeowner &amp; HOA Gate</span>
+                                    <h3 class="h5 mb-0">Household Verification Record</h3>
+                                </div>
+                                <span class="status-badge-approved"><i class="bi bi-patch-check-fill"></i>Good Standing</span>
+                            </div>
+                            <div class="row g-3 mb-3 small">
+                                <div class="col-sm-6">
+                                    <div class="p-3 rounded-3 border bg-light">
+                                        <span class="meta-label d-block">Assigned Unit (BR-04)</span>
+                                        <div class="fw-bold text-dark mt-1">Block 5, Lot 12 &middot; Narra Street</div>
+                                        <div class="text-muted">Case-insensitive unique constraint</div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-6">
+                                    <div class="p-3 rounded-3 border bg-light">
+                                        <span class="meta-label d-block">HOA Account Standing (BR-13)</span>
+                                        <div class="fw-bold text-success mt-1">Verified Homeowner</div>
+                                        <div class="text-muted">Pass &amp; vehicle modules unlocked</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="p-3 rounded-3 border d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+                                <span><i class="bi bi-car-front-fill text-success me-2"></i>Enrolled Plate: <strong class="font-mono-code">ABC 1234</strong></span>
+                                <span class="text-muted">Protected FK (no orphaned records)</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stage 2 Panel -->
+                    <div id="skWorkflowPanel2" class="sk-workflow-panel my-auto" role="tabpanel" aria-labelledby="skWorkflowTab2" data-step-panel="2" hidden>
+                        <div class="sk-stage-surface">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+                                <div>
+                                    <span class="meta-label d-block">Step 02 &middot; Digital Pass Generation</span>
+                                    <h3 class="h5 mb-0">Time-Bound Visitor Credential</h3>
+                                </div>
+                                <span class="badge bg-dark font-mono-code">Single-Entry &middot; BR-15</span>
+                            </div>
+                            <div class="row g-3 align-items-center mb-3">
+                                <div class="col-sm-5 text-center">
+                                    <div class="p-3 rounded-3 border bg-light d-inline-block">
+                                        <span class="meta-label d-block mb-1">4-Digit Security PIN</span>
+                                        <div class="h2 font-mono-code tabular-nums mb-0" style="letter-spacing: 0.22em;">8056</div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-7 small">
+                                    <div class="mb-2">
+                                        <span class="meta-label d-block">Visitor Category</span>
+                                        <span class="fw-semibold text-dark">Courier / Delivery &middot; Destination: Block 5, Lot 12</span>
+                                    </div>
+                                    <div>
+                                        <span class="meta-label d-block">Validity Window (BR-09)</span>
+                                        <span class="fw-semibold text-dark">2-Hour Scheduled Arrival Window</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2 pt-2 border-top small">
+                                <span class="sk-mini-pill"><i class="bi bi-download text-dark"></i>Private PNG QR</span>
+                                <span class="sk-mini-pill"><i class="bi bi-share-fill sk-text-emerald"></i>One-Tap Web Share</span>
+                                <span class="sk-mini-pill"><i class="bi bi-slash-circle text-danger"></i>Instant Revocation</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stage 3 Panel: Interactive Mini Guard PIN Keypad Specimen -->
+                    <div id="skWorkflowPanel3" class="sk-workflow-panel my-auto" role="tabpanel" aria-labelledby="skWorkflowTab3" data-step-panel="3" hidden>
+                        <div class="sk-stage-surface">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+                                <div>
+                                    <span class="meta-label d-block">Step 03 &middot; Guardhouse Kiosk Terminal</span>
+                                    <h3 class="h5 mb-0">Try the 4-Digit PIN Keypad Demo</h3>
+                                </div>
+                                <span class="badge bg-warning text-dark font-mono-code">Try PIN 8056</span>
+                            </div>
+
+                            <div class="row g-3 align-items-start">
+                                <div class="col-sm-6">
+                                    <div id="skDemoPinDisplay" class="sk-demo-pin-display font-mono-code tabular-nums mb-2" aria-live="polite">8056</div>
+                                    <div class="row g-1" aria-label="Illustrative guardhouse PIN keypad">
+                                        {% for digit in "123456789" %}
+                                            <div class="col-4">
+                                                <button type="button" class="btn sk-demo-key w-100 font-mono-code" data-demo-digit="{{ digit }}">{{ digit }}</button>
+                                            </div>
+                                        {% endfor %}
+                                        <div class="col-4">
+                                            <button type="button" class="btn btn-outline-secondary w-100 small fw-semibold py-2" id="skDemoPinClear">Clear</button>
+                                        </div>
+                                        <div class="col-4">
+                                            <button type="button" class="btn sk-demo-key w-100 font-mono-code" data-demo-digit="0">0</button>
+                                        </div>
+                                        <div class="col-4">
+                                            <button type="button" class="btn btn-sekyu-emerald w-100 small fw-semibold py-2" id="skDemoPinPreset">8056</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-sm-6">
+                                    <div class="small text-secondary mb-2">
+                                        Tap any 4 digits on the specimen keypad or click <strong>8056</strong> to preview instant atomic kiosk verification (client-side only).
+                                    </div>
+                                    <div id="skDemoPinVerdict" class="mt-3 p-3 rounded-3 border border-success bg-success bg-opacity-10 small" aria-live="polite">
+                                        <div class="fw-bold text-success">GATE CLEARANCE GRANTED (Specimen)</div>
+                                        <div class="text-dark mt-1">Authorized Guest Credential &middot; Block 5, Lot 12 &middot; Marked USED (&lt; 15s)</div>
+                                    </div>
+                                    <div class="mt-3 small text-muted">
+                                        <i class="bi bi-qr-code-scan me-1"></i>Production kiosk also supports live optical camera QR scanning and manual walk-in fallback.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stage 4 Panel -->
+                    <div id="skWorkflowPanel4" class="sk-workflow-panel my-auto" role="tabpanel" aria-labelledby="skWorkflowTab4" data-step-panel="4" hidden>
+                        <div class="sk-stage-surface">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+                                <div>
+                                    <span class="meta-label d-block">Step 04 &middot; Audit Export &amp; RA 10173 Masking</span>
+                                    <h3 class="h5 mb-0">Immutable Log &amp; 24-Hour Redaction</h3>
+                                </div>
+                                <span class="status-badge-approved">BR-19 &middot; BR-20</span>
+                            </div>
+                            <div class="table-responsive mb-3">
+                                <table class="table table-sm align-middle mb-0 sk-table">
+                                    <thead>
+                                        <tr>
+                                            <th>Visitor Record</th>
+                                            <th>Verdict</th>
+                                            <th>Entry &rarr; Exit</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="small">
+                                        <tr>
+                                            <td>
+                                                <div class="fw-semibold font-mono-code text-dark">[REDACTED - RA 10173]</div>
+                                                <div class="text-muted">Block 5, Lot 12 &middot; Phone cleared</div>
+                                            </td>
+                                            <td><span class="status-badge-approved">Granted</span></td>
+                                            <td class="tabular-nums text-muted">09:14 AM &rarr; 09:38 AM</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+                                <span class="text-secondary">Entry/exit audit trail stays intact while visitor PII is automatically redacted after 24 hours.</span>
+                                <span class="d-inline-flex gap-1">
+                                    <span class="sk-mini-pill">CSV Export</span>
+                                    <span class="sk-mini-pill">PDF Report</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="pt-3 mt-3 border-top border-white border-opacity-10 d-flex flex-wrap justify-content-between align-items-center gap-2 small" style="color: var(--sk-text-dark-muted);">
+                        <span><i class="bi bi-lock-fill text-success me-1"></i>Atomic <span class="font-mono-code text-white">select_for_update()</span> + Post-Redirect-Get</span>
+                        <span>Zero duplicate gate logs on refresh</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

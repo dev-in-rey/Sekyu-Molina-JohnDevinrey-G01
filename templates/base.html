@@ -14,8 +14,9 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="stylesheet" href="{% static 'css/sekyu.css' %}">
+    {% block extra_css %}{% endblock %}
 </head>
-<body class="d-flex flex-column min-vh-100">
+<body class="{% block body_class %}d-flex flex-column min-vh-100{% endblock %}">
 
     <a href="#mainContent" class="visually-hidden-focusable position-absolute top-0 start-0 m-2 px-3 py-2 bg-dark text-white rounded small z-3">
         Skip to main content
@@ -23,9 +24,9 @@
 
     <div class="sk-top-ribbon"></div>
 
-    <nav class="navbar navbar-expand-lg sk-navbar sticky-top">
+    <nav class="navbar {% block navbar_expand_class %}navbar-expand-lg{% endblock %} sk-navbar sticky-top">
         <div class="container">
-            <a class="sk-brand" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'login' %}{% endif %}">
+            <a class="sk-brand" href="{% if user.is_authenticated %}{% url 'dashboard' %}{% else %}{% url 'landing' %}{% endif %}">
                 <span class="sk-brand-mark">
                     <img src="{% static 'img/sekyu-logo.png' %}" alt="Sekyu Logo" class="sk-brand-logo">
                 </span>
@@ -41,6 +42,7 @@
 
             <div class="collapse navbar-collapse" id="navPortal">
                 <ul class="navbar-nav me-auto ms-lg-4 my-2 my-lg-0 gap-1">
+                    {% block nav_links %}
                     {% if user.is_authenticated %}
                         {% with current_url=request.resolver_match.url_name %}
                             {% if user.role == "RESIDENT" %}
@@ -139,9 +141,11 @@
                             </li>
                         {% endwith %}
                     {% endif %}
+                    {% endblock %}
                 </ul>
 
                 <div class="d-flex align-items-center justify-content-between justify-content-lg-end gap-3 sk-navbar-actions">
+                    {% block nav_actions %}
                     {% if user.is_authenticated %}
                         <a href="{% url 'profile' %}" class="d-flex align-items-center gap-2 text-decoration-none sk-user-chip" aria-label="Open my profile">
                             {% if user.profile_photo %}
@@ -170,50 +174,59 @@
                             <i class="bi bi-person-plus me-1"></i>Register
                         </a>
                     {% endif %}
+                    {% endblock %}
                 </div>
             </div>
         </div>
+        {% block navbar_extra %}{% endblock %}
     </nav>
 
-    {% if using_sqlite_fallback %}
-    <div class="container mt-3">
-        <div class="alert alert-warning alert-portal alert-portal-warning d-flex align-items-center gap-2 mb-2" role="alert">
-            <i class="bi bi-database-exclamation fs-5"></i>
-            <span class="small">
-                <strong>Offline Fallback Mode Active (SQLite):</strong> Primary PostgreSQL server is unreachable. Sekyu is operating on the local SQLite fallback cache; gate logs recorded now are marked <code>PENDING_SYNC</code>.
-            </span>
-        </div>
-    </div>
-    {% endif %}
-
-    {% if messages %}
-    <div class="container mt-3">
-        {% for message in messages %}
-            <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags %}{{ message.tags }}{% else %}info{% endif %} alert-portal alert-portal-{% if message.tags == 'error' %}danger{% elif message.tags %}{{ message.tags }}{% else %}info{% endif %} alert-dismissible fade show d-flex justify-content-between align-items-center mb-2" role="alert">
-                <div class="d-flex align-items-center gap-2">
-                    {% if message.tags == 'success' %}
-                        <i class="bi bi-check-circle-fill"></i>
-                    {% elif message.tags == 'error' or message.tags == 'danger' %}
-                        <i class="bi bi-exclamation-octagon-fill"></i>
-                    {% elif message.tags == 'warning' %}
-                        <i class="bi bi-exclamation-triangle-fill"></i>
-                    {% else %}
-                        <i class="bi bi-info-circle-fill"></i>
-                    {% endif %}
-                    <span>{{ message }}</span>
-                </div>
-                <button type="button" class="btn-close btn-sm ms-2" data-bs-dismiss="alert" aria-label="Close"></button>
+    {% if using_sqlite_fallback or messages %}
+    <div class="{% block alerts_shell_class %}{% endblock %}">
+        {% if using_sqlite_fallback %}
+        <div class="container mt-3">
+            <div class="alert alert-warning alert-portal alert-portal-warning d-flex align-items-center gap-2 mb-2" role="alert">
+                <i class="bi bi-database-exclamation fs-5"></i>
+                <span class="small">
+                    <strong>Offline Fallback Mode Active (SQLite):</strong> Primary PostgreSQL server is unreachable. Sekyu is operating on the local SQLite fallback cache; gate logs recorded now are marked <code>PENDING_SYNC</code>.
+                </span>
             </div>
-        {% endfor %}
+        </div>
+        {% endif %}
+
+        {% if messages %}
+        <div class="container mt-3">
+            {% for message in messages %}
+                <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags %}{{ message.tags }}{% else %}info{% endif %} alert-portal alert-portal-{% if message.tags == 'error' %}danger{% elif message.tags %}{{ message.tags }}{% else %}info{% endif %} alert-dismissible fade show d-flex justify-content-between align-items-center mb-2" role="alert">
+                    <div class="d-flex align-items-center gap-2">
+                        {% if message.tags == 'success' %}
+                            <i class="bi bi-check-circle-fill"></i>
+                        {% elif message.tags == 'error' or message.tags == 'danger' %}
+                            <i class="bi bi-exclamation-octagon-fill"></i>
+                        {% elif message.tags == 'warning' %}
+                            <i class="bi bi-exclamation-triangle-fill"></i>
+                        {% else %}
+                            <i class="bi bi-info-circle-fill"></i>
+                        {% endif %}
+                        <span>{{ message }}</span>
+                    </div>
+                    <button type="button" class="btn-close btn-sm ms-2" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        </div>
+        {% endif %}
     </div>
     {% endif %}
 
+    {% block main_wrapper %}
     <main id="mainContent" class="flex-grow-1 py-4 py-md-5">
         <div class="container">
             {% block content %}{% endblock %}
         </div>
     </main>
+    {% endblock %}
 
+    {% block footer_wrapper %}
     <footer class="py-4 border-top mt-auto bg-white">
         <div class="container">
             <div class="row align-items-center gy-2 text-muted small">
@@ -233,6 +246,7 @@
             </div>
         </div>
     </footer>
+    {% endblock %}
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9GkcIdslK1eN7N6jIeHz" crossorigin="anonymous"></script>
     {% block extra_js %}{% endblock %}
