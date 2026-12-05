@@ -317,3 +317,39 @@ class LandingPageTests(TestCase):
         self.assertEqual(resp.status_code, 200)
         self.assertContains(resp, "sk-landing-alerts-band")
         self.assertContains(resp, "Offline Fallback Mode Active (SQLite)")
+
+    def test_seed_demo_data_command_is_idempotent(self):
+        from django.core.management import call_command
+        from passes.models import GateAccessLog
+        from vehicles.models import Vehicle
+
+        out1 = io.StringIO()
+        call_command("seed_demo_data", stdout=out1)
+        self.assertIn("Sekyu demo data ready", out1.getvalue())
+        self.assertTrue(CustomUser.objects.filter(username="demo_admin", role=CustomUser.Role.ADMIN).exists())
+        self.assertTrue(CustomUser.objects.filter(username="demo_guard", role=CustomUser.Role.GUARD).exists())
+        self.assertTrue(CustomUser.objects.filter(username="demo_resident", role=CustomUser.Role.RESIDENT, is_approved=True).exists())
+        self.assertTrue(CustomUser.objects.filter(username="demo_pending", is_approved=False).exists())
+
+        counts_after_first = (
+            Household.objects.count(),
+            Vehicle.objects.count(),
+            VisitorPass.objects.count(),
+            GateAccessLog.objects.count(),
+            Announcement.objects.count(),
+        )
+        self.assertEqual(counts_after_first, (2, 2, 3, 2, 3))
+
+        # Running a second time creates zero duplicates
+        out2 = io.StringIO()
+        call_command("seed_demo_data", stdout=out2)
+        self.assertEqual(
+            (
+                Household.objects.count(),
+                Vehicle.objects.count(),
+                VisitorPass.objects.count(),
+                GateAccessLog.objects.count(),
+                Announcement.objects.count(),
+            ),
+            counts_after_first,
+        )

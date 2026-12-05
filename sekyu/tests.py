@@ -27,6 +27,8 @@ class ProjectConfigurationAndStructureTests(TestCase):
         self.assertEqual(settings.LOGIN_REDIRECT_URL, "dashboard")
         self.assertEqual(settings.LOGOUT_REDIRECT_URL, "login")
         self.assertIn("accounts.backends.EmailOrUsernameModelBackend", settings.AUTHENTICATION_BACKENDS)
+        self.assertIn("whitenoise.middleware.WhiteNoiseMiddleware", settings.MIDDLEWARE)
+        self.assertEqual(settings.SECURE_PROXY_SSL_HEADER, ("HTTP_X_FORWARDED_PROTO", "https"))
         self.assertTrue(settings.STATICFILES_DIRS)
 
     def test_sqlite_rejection_and_env_fallback_in_settings(self):
@@ -71,6 +73,19 @@ class ProjectConfigurationAndStructureTests(TestCase):
                     importlib.reload(sekyu_settings)
                     self.assertFalse(sekyu_settings.DEBUG)
 
+        # Verify Render hostname auto-configures ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS, and secure cookies
+        render_env = clean_env.copy()
+        render_env["RENDER"] = "true"
+        render_env["RENDER_EXTERNAL_HOSTNAME"] = "sekyu-demo.onrender.com"
+        with patch.dict(os.environ, render_env, clear=True):
+            with patch("pathlib.Path.exists", return_value=False):
+                with patch.dict(sys.modules, {"dotenv": None}):
+                    importlib.reload(sekyu_settings)
+                    self.assertIn("sekyu-demo.onrender.com", sekyu_settings.ALLOWED_HOSTS)
+                    self.assertIn("https://sekyu-demo.onrender.com", sekyu_settings.CSRF_TRUSTED_ORIGINS)
+                    self.assertTrue(sekyu_settings.SESSION_COOKIE_SECURE)
+                    self.assertTrue(sekyu_settings.CSRF_COOKIE_SECURE)
+
         # Restore clean module state
         with patch.dict(os.environ, {"DB_ENGINE": "django.db.backends.postgresql"}):
             importlib.reload(sekyu_settings)
@@ -100,6 +115,8 @@ class ProjectConfigurationAndStructureTests(TestCase):
             "README.md",
             "PRODUCT.md",
             "requirements.txt",
+            "build.sh",
+            ".python-version",
             ".gitignore",
             ".coveragerc",
             ".env.example",
