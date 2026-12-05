@@ -3,6 +3,45 @@
 - **Student Name:** John Devinrey A. Molina
 - **Section:** G1
 - **Course:** CSIT327 (Information Management 2)
+- **Live Deployment Link:** https://sekyu.onrender.com/
+- **GitHub Repository:** https://github.com/dev-in-rey/Sekyu-Molina-JohnDevinrey-G01
+- **Final SRS Document:** [docs/Sekyu-Molina-JohnDevinrey-G1-SRS.pdf](docs/Sekyu-Molina-JohnDevinrey-G1-SRS.pdf)
+
+---
+
+## Live Demo & Test Accounts (PD4 Production Deployment)
+
+Sekyu is deployed publicly over HTTPS on **Render** (`gunicorn` + `WhiteNoise`, `DEBUG=False`, deployed from `main`) backed by a hosted **Supabase PostgreSQL** 3NF database (`ENABLE_SQLITE_FALLBACK=False`, `sslmode=require`).
+
+> **Note:** Test credentials below are strictly for academic evaluation and demo data seeded via `python manage.py seed_demo_data`.
+
+| Role | Username | Email | Test Password | Seeded Demo Data & Suggested Walkthrough |
+|---|---|---|---|---|
+| **HOA Administrator** | `demo_admin` | `admin.demo@sekyu.ph` | `SekyuAdmin2026!` | Approve pending resident `demo_pending`, manage household HOA standing, publish/filter announcements, export CSV/PDF gate audit logs, or run 24h PII redaction |
+| **Security Guard** | `demo_guard` | `guard.demo@sekyu.ph` | `SekyuGuard2026!` | Validate active pass PIN **`8056`** (single-entry) or **`4412`** (multi-entry) at `/passes/validate/`, log a walk-in visitor at `/passes/walk-in/`, look up plate **`ABC1234`** / **`XYZ9087`** at `/vehicles/directory/`, and stamp exit on the active walk-in log at `/passes/logs/` |
+| **Subdivision Resident (Verified)** | `demo_resident` | `resident.demo@sekyu.ph` | `SekyuResident2026!` | View verified `GOOD_STANDING` households (`Block 5, Lot 12, Narra Street` & `Block 2, Lot 8, Molave Avenue`), manage vehicles, generate new QR + 4-digit PIN passes, download/share QR passes, and view HOA notices |
+| **Subdivision Resident (Pending)** | `demo_pending` | `pending.demo@sekyu.ph` | `SekyuPending2026!` | Demonstrates `BR-13` HOA approval gating (cannot issue visitor passes until approved by `demo_admin`) |
+
+---
+
+## Production Deployment Steps (Supabase + Render)
+
+1. **Provision Hosted PostgreSQL on Supabase:**
+   - Created project `sekyu-prod` in **Southeast Asia (Singapore — `ap-southeast-1`)**.
+   - Selected **Connect → Connection String → URI → Session pooler (port `5432`)** (`aws-0-ap-southeast-1.pooler.supabase.com:5432`) for IPv4 compatibility with Render and full Django ORM/migration support over TLS (`sslmode=require`).
+2. **Prepare Production Settings & Build Pipeline (`deploy/production-settings`):**
+   - Added `gunicorn==23.0.0` and `whitenoise==6.9.0` to `requirements.txt`, pinned Python `3.13.7` via `.python-version`, and created `build.sh` (`pip install -r requirements.txt`, `python manage.py collectstatic --noinput`, `python manage.py migrate --noinput`, optional `seed_demo_data`).
+   - Updated `sekyu/db_fallback.py` to parse `DATABASE_URL` with `sslmode=require` and disable local SQLite fallback when `ENABLE_SQLITE_FALLBACK=False`.
+   - Updated `sekyu/settings.py` with `WhiteNoiseMiddleware`, `CompressedStaticFilesStorage`, `CSRF_TRUSTED_ORIGINS` + `RENDER_EXTERNAL_HOSTNAME` auto-detection, `SECURE_PROXY_SSL_HEADER`, and HTTPS-only session/CSRF cookies (`DJANGO_SECURE_COOKIES=True`).
+   - Merged `deploy/production-settings` → `develop` → `main` via Pull Requests.
+3. **Deploy Web Service on Render (from `main`):**
+   - Connected GitHub repository `dev-in-rey/Sekyu-Molina-JohnDevinrey-G01` on branch **`main`** (Singapore region, Free instance).
+   - Configured **Build Command:** `./build.sh` and **Start Command:** `gunicorn sekyu.wsgi:application`.
+   - Set environment variables on Render: `PYTHON_VERSION=3.13.7`, `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False`, `DJANGO_ALLOWED_HOSTS=sekyu.onrender.com`, `DJANGO_CSRF_TRUSTED_ORIGINS=https://sekyu.onrender.com`, `DATABASE_URL` (Supabase Session Pooler URI), `DB_SSLMODE=require`, `ENABLE_SQLITE_FALLBACK=False`, `DJANGO_SECURE_COOKIES=True`, and `RUN_DEMO_SEED=True` (first deploy only to seed test accounts, then switched to `False`).
+4. **Verify Production Readiness:**
+   - Confirmed HTTPS public landing page at https://sekyu.onrender.com/ with static CSS/JS/images served via WhiteNoise.
+   - Confirmed custom Sekyu HTTP 404 page renders on invalid routes (no Django debug traceback).
+   - Verified all 3 role workflows and confirmed migrated tables and seeded records directly in Supabase Table Editor.
 
 ---
 
