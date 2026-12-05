@@ -722,6 +722,10 @@ select:focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
     .sk-stat-tile,
     .sk-nav-link,
     .btn-sekyu,

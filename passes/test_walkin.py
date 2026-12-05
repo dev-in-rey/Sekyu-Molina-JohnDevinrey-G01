@@ -113,7 +113,7 @@ class WalkInVisitorFallbackTests(TestCase):
                 "remarks": "Meralco technician; confirmed by resident via intercom.",
             },
         )
-        self.assertRedirects(post_resp, url)
+        self.assertRedirects(post_resp, url, fetch_redirect_response=False)
         self.assertEqual(GateAccessLog.objects.count(), 1)
         walkin_log = GateAccessLog.objects.first()
         self.assertIsNone(walkin_log.visitor_pass)

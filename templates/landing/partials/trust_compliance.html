@@ -1,0 +1,122 @@
+<section id="privacy" data-sk-slice="6" class="sk-slice sk-slice-emerald-tint" aria-labelledby="privacyHeading">
+    <div class="container">
+        <div class="row justify-content-between align-items-end mb-4 mb-lg-5 gy-3 sk-reveal">
+            <div class="col-lg-7">
+                <span class="sk-slice-eyebrow">
+                    <span class="sk-slice-index font-mono-code">06</span>
+                    Security, Privacy &amp; Resilience
+                </span>
+                <h2 id="privacyHeading" class="sk-slice-heading mb-0">
+                    Engineered for RA 10173 Compliance &amp; Uninterrupted Gate Uptime
+                </h2>
+            </div>
+            <div class="col-lg-5">
+                <p class="sk-slice-subhead mb-0">
+                    Built from the database schema upward to minimize personal data retention while keeping subdivision gates operational even during database outages.
+                </p>
+            </div>
+        </div>
+
+        <!-- Tier 1: RA 10173 3-Stage PII Lifecycle Pipeline -->
+        <div class="sk-privacy-pipeline mb-4 sk-reveal">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <span class="meta-label d-block">Automated Data Minimization Lifecycle (BR-20)</span>
+                    <h3 class="h6 mb-0">How Sekyu Protects Visitor Personal Data Under Republic Act No. 10173</h3>
+                </div>
+                <span class="status-badge-approved"><i class="bi bi-clock-history"></i>24-Hour Redaction Window</span>
+            </div>
+
+            <div class="row g-3 align-items-center">
+                <div class="col-lg">
+                    <div class="sk-pipeline-stage">
+                        <span class="badge bg-dark font-mono-code mb-2">Stage 01 &middot; Active Visit</span>
+                        <div class="fw-bold text-dark small mb-1">Private QR &amp; PIN Clearance</div>
+                        <p class="text-secondary small mb-0">
+                            Visitor details remain visible strictly to the issuing resident and on-duty checkpoint staff via authenticated, non-cached views.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-lg-auto">
+                    <div class="sk-pipeline-arrow" aria-hidden="true">
+                        <i class="bi bi-arrow-right d-none d-lg-inline"></i>
+                        <i class="bi bi-arrow-down d-inline d-lg-none"></i>
+                    </div>
+                </div>
+
+                <div class="col-lg">
+                    <div class="sk-pipeline-stage">
+                        <span class="badge bg-warning text-dark font-mono-code mb-2">Stage 02 &middot; Expired + 24h</span>
+                        <div class="fw-bold text-dark small mb-1">Retention Threshold Reached</div>
+                        <p class="text-secondary small mb-0">
+                            Once a visitor pass expires and 24 hours elapse, it qualifies for automated RA 10173 cleanup via scheduled command or Admin trigger.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="col-lg-auto">
+                    <div class="sk-pipeline-arrow" aria-hidden="true">
+                        <i class="bi bi-arrow-right d-none d-lg-inline"></i>
+                        <i class="bi bi-arrow-down d-inline d-lg-none"></i>
+                    </div>
+                </div>
+
+                <div class="col-lg">
+                    <div class="sk-pipeline-stage sk-pipeline-stage-masked">
+                        <span class="status-badge-approved mb-2">Stage 03 &middot; Masked</span>
+                        <div class="fw-bold text-dark small font-mono-code mb-1">[REDACTED - RA 10173]</div>
+                        <p class="text-secondary small mb-0">
+                            Visitor names are masked and phone numbers cleared while immutable entry/exit timestamps and guard audit trails stay intact.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tier 2: 3 Hardened Engineering Pillars -->
+        <div class="row g-4">
+            <div class="col-md-4 sk-reveal">
+                <div class="sk-resilience-card">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <div class="sk-stat-icon sk-stat-icon-emerald" style="width: 36px; height: 36px; font-size: 1rem;">
+                            <i class="bi bi-lock-fill"></i>
+                        </div>
+                        <h3 class="h6 mb-0">Zero-Trust Access Hardening</h3>
+                    </div>
+                    <p class="text-secondary small mb-0">
+                        Strict view-level role and owner checks return HTTP 403 on cross-role or IDOR attempts, POST-only state changes enforce CSRF tokens, and zero unescaped template filters or raw SQL queries are used.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-4 sk-reveal">
+                <div class="sk-resilience-card">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <div class="sk-stat-icon sk-stat-icon-navy" style="width: 36px; height: 36px; font-size: 1rem;">
+                            <i class="bi bi-journal-lock"></i>
+                        </div>
+                        <h3 class="h6 mb-0">Immutable Security Audits (BR-19)</h3>
+                    </div>
+                    <p class="text-secondary small mb-0">
+                        Protected relational foreign keys block deletion of households or passes linked to gate logs, while atomic row locks and Post-Redirect-Get prevent duplicate clearance records.
+                    </p>
+                </div>
+            </div>
+
+            <div class="col-md-4 sk-reveal">
+                <div class="sk-resilience-card">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <div class="sk-stat-icon sk-stat-icon-amber" style="width: 36px; height: 36px; font-size: 1rem;">
+                            <i class="bi bi-database-check"></i>
+                        </div>
+                        <h3 class="h6 mb-0">PostgreSQL + SQLite Fallback</h3>
+                    </div>
+                    <p class="text-secondary small mb-0">
+                        Backed by a 3NF PostgreSQL database with automatic local SQLite fallback cache and <span class="font-mono-code">PENDING_SYNC</span> recovery so gate verification stays active during outages.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

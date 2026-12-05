@@ -1,0 +1,169 @@
+<section id="portals" data-sk-slice="5" class="sk-slice sk-slice-white" aria-labelledby="portalsHeading">
+    <div class="container">
+        <div class="row justify-content-between align-items-end mb-4 mb-lg-5 gy-3 sk-reveal">
+            <div class="col-lg-7">
+                <span class="sk-slice-eyebrow">
+                    <span class="sk-slice-index font-mono-code">05</span>
+                    Role-Isolated Security Workspaces
+                </span>
+                <h2 id="portalsHeading" class="sk-slice-heading mb-0">
+                    Three Purpose-Built Portals Under Strict RBAC
+                </h2>
+            </div>
+            <div class="col-lg-5">
+                <p class="sk-slice-subhead mb-0">
+                    Every user signs in through one gateway and lands exclusively inside their assigned workspace—cross-role URLs return HTTP 403 Forbidden by design.
+                </p>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <!-- Resident Portal Card -->
+            <div class="col-lg-4 sk-reveal">
+                <div
+                    class="sk-portal-card sk-portal-card-resident is-selected"
+                    role="button"
+                    tabindex="0"
+                    aria-pressed="true"
+                    data-role-trigger="resident"
+                >
+                    <div class="mb-3">
+                        <span class="role-tag role-tag-RESIDENT mb-2">
+                            <i class="bi bi-house-door-fill"></i>Subdivision Resident
+                        </span>
+                        <h3 class="h5 mb-1">Resident Home Portal</h3>
+                        <p class="text-secondary small mb-0">
+                            Self-service homeowner access for household profiles, family vehicles, and digital guest passes.
+                        </p>
+                    </div>
+                    <ul class="sk-check-list mt-auto pt-3 border-top">
+                        <li><i class="bi bi-check2 text-success mt-1"></i><span>Register and manage subdivision Block, Lot, and Street units</span></li>
+                        <li><i class="bi bi-check2 text-success mt-1"></i><span>Enroll household vehicles for fast guardhouse plate lookup</span></li>
+                        <li><i class="bi bi-check2 text-success mt-1"></i><span>Generate, share, edit, or revoke QR &amp; 4-digit PIN passes</span></li>
+                        <li><i class="bi bi-check2 text-success mt-1"></i><span>Read official HOA advisories and review pass arrival history</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Guard Kiosk Card -->
+            <div class="col-lg-4 sk-reveal">
+                <div
+                    class="sk-portal-card sk-portal-card-guard"
+                    role="button"
+                    tabindex="0"
+                    aria-pressed="false"
+                    data-role-trigger="guard"
+                >
+                    <div class="mb-3">
+                        <span class="role-tag role-tag-GUARD mb-2">
+                            <i class="bi bi-shield-check"></i>Security Guard
+                        </span>
+                        <h3 class="h5 mb-1">Guardhouse Kiosk Terminal</h3>
+                        <p class="text-secondary small mb-0">
+                            High-contrast checkpoint console engineered for fast day and night shift clearances on desktop or tablet.
+                        </p>
+                    </div>
+                    <ul class="sk-check-list mt-auto pt-3 border-top">
+                        <li><i class="bi bi-check2 sk-text-amber mt-1"></i><span>Validate passes via camera QR scanner or 4-digit keypad</span></li>
+                        <li><i class="bi bi-check2 sk-text-amber mt-1"></i><span>Log unannounced walk-ins and couriers with override notes</span></li>
+                        <li><i class="bi bi-check2 sk-text-amber mt-1"></i><span>Search verified homeowners and authorized resident plates</span></li>
+                        <li><i class="bi bi-check2 sk-text-amber mt-1"></i><span>Stamp visitor departures with duplicate-proof PRG logs</span></li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- HOA Admin Card -->
+            <div class="col-lg-4 sk-reveal">
+                <div
+                    class="sk-portal-card sk-portal-card-admin"
+                    role="button"
+                    tabindex="0"
+                    aria-pressed="false"
+                    data-role-trigger="admin"
+                >
+                    <div class="mb-3">
+                        <span class="role-tag role-tag-ADMIN mb-2">
+                            <i class="bi bi-sliders"></i>HOA Administrator
+                        </span>
+                        <h3 class="h5 mb-1">HOA Control Center</h3>
+                        <p class="text-secondary small mb-0">
+                            Centralized governance console for homeowner approval, role provisioning, bulletins, and security audits.
+                        </p>
+                    </div>
+                    <ul class="sk-check-list mt-auto pt-3 border-top">
+                        <li><i class="bi bi-check2 text-danger mt-1"></i><span>Approve pending resident sign-ups and assign Guard/Admin roles</span></li>
+                        <li><i class="bi bi-check2 text-danger mt-1"></i><span>Manage household HOA standing (Good Standing, Delinquent, Inactive)</span></li>
+                        <li><i class="bi bi-check2 text-danger mt-1"></i><span>Broadcast Urgent, High, and Normal community security notices</span></li>
+                        <li><i class="bi bi-check2 text-danger mt-1"></i><span>Export CSV/PDF gate audit reports and run 24h PII redaction</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Synchronized Role Boundary Spotlight -->
+        <div class="sk-portal-spotlight sk-reveal" aria-live="polite">
+            <div class="sk-portal-spotlight-panel" data-role-panel="resident">
+                <div class="row align-items-center g-3">
+                    <div class="col-lg-8">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="role-tag role-tag-RESIDENT">Resident Access Boundary</span>
+                            <span class="small text-muted font-mono-code">Owner-Only Isolation &middot; BR-02 / BR-13</span>
+                        </div>
+                        <p class="small text-secondary mb-0">
+                            Self-registered accounts are strictly provisioned as <strong>Resident</strong> in pending verification status until HOA approval. Homeowners can only view, edit, or revoke their own households, vehicles, and visitor passes—any IDOR attempt returns HTTP 403.
+                        </p>
+                    </div>
+                    <div class="col-lg-4 text-lg-end">
+                        {% if user.is_authenticated %}
+                            <a href="{% url 'dashboard' %}" class="btn btn-sekyu-emerald btn-sm">Open My Dashboard &rarr;</a>
+                        {% else %}
+                            <a href="{% url 'signup' %}" class="btn btn-sekyu-emerald btn-sm">Create Resident Account &rarr;</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="sk-portal-spotlight-panel" data-role-panel="guard" hidden>
+                <div class="row align-items-center g-3">
+                    <div class="col-lg-8">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="role-tag role-tag-GUARD">Guard Access Boundary</span>
+                            <span class="small text-muted font-mono-code">Checkpoint Duty Only &middot; F-05 / F-06</span>
+                        </div>
+                        <p class="small text-secondary mb-0">
+                            Guard accounts are provisioned exclusively by HOA Administrators. Guards see only HOA-approved residents, enrolled plates, and active validation tools—blocked from HOA governance or editing homeowner profiles.
+                        </p>
+                    </div>
+                    <div class="col-lg-4 text-lg-end">
+                        {% if user.is_authenticated %}
+                            <a href="{% url 'dashboard' %}" class="btn btn-sekyu btn-sm">Open My Dashboard &rarr;</a>
+                        {% else %}
+                            <a href="{% url 'login' %}" class="btn btn-sekyu btn-sm">Guard Sign In &rarr;</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="sk-portal-spotlight-panel" data-role-panel="admin" hidden>
+                <div class="row align-items-center g-3">
+                    <div class="col-lg-8">
+                        <div class="d-flex align-items-center gap-2 mb-1">
+                            <span class="role-tag role-tag-ADMIN">HOA Admin Boundary</span>
+                            <span class="small text-muted font-mono-code">Governance &amp; Audits &middot; F-09 / F-10</span>
+                        </div>
+                        <p class="small text-secondary mb-0">
+                            HOA Administrators approve accounts, set household standing, broadcast notices, export CSV/PDF logs, and trigger RA 10173 PII redaction—with built-in guards against self-deactivation or role demotion.
+                        </p>
+                    </div>
+                    <div class="col-lg-4 text-lg-end">
+                        {% if user.is_authenticated %}
+                            <a href="{% url 'dashboard' %}" class="btn btn-sekyu btn-sm">Open My Dashboard &rarr;</a>
+                        {% else %}
+                            <a href="{% url 'login' %}" class="btn btn-sekyu btn-sm">HOA Admin Sign In &rarr;</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
