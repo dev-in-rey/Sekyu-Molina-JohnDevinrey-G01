@@ -1,0 +1,55 @@
+<div
+    id="skTourRoot"
+    class="sk-tour-root"
+    data-role="{{ user.role }}"
+    data-auto-start="{% if not user.has_completed_tutorial %}true{% else %}false{% endif %}"
+    data-complete-url="{% url 'complete_tutorial' %}"
+    hidden
+>
+    {% csrf_token %}
+    <div class="sk-tour-backdrop" aria-hidden="true"></div>
+    <div id="skTourSpotlight" class="sk-tour-spotlight" aria-hidden="true"></div>
+
+    <div
+        id="skTourPopover"
+        class="sk-tour-popover"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="skTourTitle"
+        aria-describedby="skTourBody"
+    >
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+            <span id="skTourStepPill" class="sk-tour-step-pill font-mono-code">Step 1 of 3</span>
+            <button type="button" id="skTourSkipBtn" class="sk-tour-skip-btn">
+                Skip Tutorial <i class="bi bi-x-lg ms-1" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <h3 id="skTourTitle" class="sk-tour-title">Welcome to Sekyu</h3>
+        <p id="skTourBody" class="sk-tour-body">
+            Follow this quick 3-step guide to navigate your subdivision security portal.
+        </p>
+
+        <div class="d-flex justify-content-between align-items-center gap-2">
+            <div class="sk-tour-dots" role="group" aria-label="Tutorial steps">
+                <button type="button" class="sk-tour-dot is-active" data-tour-dot="0" aria-label="Go to Step 1"></button>
+                <button type="button" class="sk-tour-dot" data-tour-dot="1" aria-label="Go to Step 2"></button>
+                <button type="button" class="sk-tour-dot" data-tour-dot="2" aria-label="Go to Step 3"></button>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" id="skTourPrevBtn" class="sk-tour-btn-back" hidden>
+                    &larr; Back
+                </button>
+                <button type="button" id="skTourNextBtn" class="sk-tour-btn-next">
+                    Next (Step 2) &rarr;
+                </button>
+            </div>
+        </div>
+
+        <div class="sk-tour-kbd-hint d-flex justify-content-between align-items-center">
+            <span><i class="bi bi-keyboard me-1"></i>Use &larr; / &rarr; to step &middot; Esc to skip</span>
+            <span class="font-mono-code">{{ user.get_role_display }}</span>
+        </div>
+    </div>
+</div>

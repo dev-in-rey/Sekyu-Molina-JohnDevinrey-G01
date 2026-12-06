@@ -122,7 +122,9 @@ class ProjectConfigurationAndStructureTests(TestCase):
             ".env.example",
             "static/css/sekyu.css",
             "static/css/landing.css",
+            "static/css/tutorial.css",
             "static/js/landing.js",
+            "static/js/tutorial.js",
             "static/img/sekyu-logo.png",
             "static/img/favicon.ico",
             "static/img/favicon.png",
@@ -203,6 +205,12 @@ class ProjectConfigurationAndStructureTests(TestCase):
                 base_dir / "templates" / "landing" / "partials" / partial_name
             ).read_text(encoding="utf-8")
             self.assertNotIn("|safe", partial_text)
+
+        # Ensure shared navigation tutorial partial also contains zero |safe filters
+        tutorial_partial = (
+            base_dir / "templates" / "dashboard" / "partials" / "navigation_tutorial.html"
+        ).read_text(encoding="utf-8")
+        self.assertNotIn("|safe", tutorial_partial)
 
         # Standalone 500 error page exists with zero template/user dependencies
         template_500 = (base_dir / "templates" / "500.html").read_text(encoding="utf-8")

@@ -3,7 +3,9 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib.messages.views import SuccessMessageMixin
 from django.core.exceptions import PermissionDenied
+from django.http import JsonResponse
 from django.urls import reverse_lazy
+from django.views import View
 from django.views.generic import CreateView, UpdateView, TemplateView
 
 from .forms import (
@@ -82,3 +84,18 @@ class ProfileUpdateView(LoginRequiredMixin, SuccessMessageMixin, UpdateView):
             "Unable to update profile. Please review and correct the highlighted errors.",
         )
         return super().form_invalid(form)
+
+
+class CompleteTutorialView(LoginRequiredMixin, View):
+    """
+    POST-only CSRF-protected endpoint marking the authenticated user's
+    first-time dashboard navigation tutorial as completed or skipped.
+    """
+
+    http_method_names = ["post"]
+
+    def post(self, request, *args, **kwargs):
+        if not request.user.has_completed_tutorial:
+            request.user.has_completed_tutorial = True
+            request.user.save(update_fields=["has_completed_tutorial"])
+        return JsonResponse({"status": "ok", "has_completed_tutorial": True})

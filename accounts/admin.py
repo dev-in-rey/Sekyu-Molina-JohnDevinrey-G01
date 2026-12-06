@@ -21,7 +21,7 @@ class CustomUserAdmin(UserAdmin):
     fieldsets = UserAdmin.fieldsets + (
         (
             "Sekyu Community Security Profile",
-            {"fields": ("role", "phone_number", "is_approved", "profile_photo")},
+            {"fields": ("role", "phone_number", "is_approved", "has_completed_tutorial", "profile_photo")},
         ),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (

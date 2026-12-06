@@ -1,13 +1,18 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Sekyu — Guardhouse Security Kiosk{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/tutorial.css' %}?v=1">
+{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-12 col-xl-10">
 
         <!-- Guardhouse Checkpoint Banner -->
-        <div class="sk-banner-guard mb-4">
+        <div id="skTourGuardBanner" class="sk-banner-guard mb-4">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
                 <div class="d-flex align-items-center gap-3">
                     {% if user.profile_photo %}
@@ -29,7 +34,7 @@
                         </p>
                     </div>
                 </div>
-                <div class="text-md-end">
+                <div id="skTourGuardActions" class="text-md-end">
                     <div class="font-mono-code tabular-nums text-white fw-semibold" id="guardLiveClock">--:--:--</div>
                     <div class="d-flex flex-wrap gap-2 justify-content-md-end mt-2">
                         <a href="{% url 'guard_pass_validate' %}" class="btn btn-sekyu-emerald btn-sm">
@@ -44,6 +49,9 @@
                         <a href="{% url 'gate_log_list' %}" class="btn btn-outline-light btn-sm">
                             <i class="bi bi-journal-check me-1"></i>Gate Logs
                         </a>
+                        <button type="button" id="skReplayTourBtn" class="btn btn-outline-light btn-sm">
+                            <i class="bi bi-compass me-1"></i>Tour Guide
+                        </button>
                     </div>
                 </div>
             </div>
@@ -92,7 +100,7 @@
         </div>
 
         <!-- Verified Resident Lookup Table -->
-        <div class="sk-card">
+        <div id="skTourGuardDirectory" class="sk-card">
             <div class="sk-card-header d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
                 <div>
                     <h2 class="h5 mb-0">Verified Resident Directory</h2>
@@ -175,9 +183,11 @@
 
     </div>
 </div>
+{% include "dashboard/partials/navigation_tutorial.html" %}
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'js/tutorial.js' %}?v=1" defer></script>
 <script>
 (function () {
     var clockEl = document.getElementById("guardLiveClock");

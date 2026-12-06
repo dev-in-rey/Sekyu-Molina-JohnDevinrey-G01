@@ -1,13 +1,18 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Sekyu — HOA Administration Console{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/tutorial.css' %}?v=1">
+{% endblock %}
 
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-12 col-xl-11">
 
         <!-- HOA Admin Console Banner -->
-        <div class="sk-banner-admin mb-4">
+        <div id="skTourAdminBanner" class="sk-banner-admin mb-4">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
                 <div>
                     <span class="text-uppercase fw-bold d-block mb-1" style="font-size: 0.7rem; letter-spacing: 0.08em; color: #fca5a5;">
@@ -34,12 +39,15 @@
                     <a href="/admin/" class="btn btn-outline-light btn-sm">
                         Django Admin <i class="bi bi-box-arrow-up-right ms-1"></i>
                     </a>
+                    <button type="button" id="skReplayTourBtn" class="btn btn-outline-light btn-sm">
+                        <i class="bi bi-compass me-1"></i>Tour Guide
+                    </button>
                 </div>
             </div>
         </div>
 
         <!-- Admin KPI Cards -->
-        <div class="row g-3 mb-4">
+        <div id="skTourAdminKpis" class="row g-3 mb-4">
             <div class="col-sm-6 col-lg-3">
                 <div class="sk-stat-tile d-flex align-items-center gap-3">
                     <div class="sk-stat-icon sk-stat-icon-navy">
@@ -94,7 +102,7 @@
         </div>
 
         <!-- Community User & Role Roster -->
-        <div class="sk-card">
+        <div id="skTourAdminRoster" class="sk-card">
             <div class="sk-card-header d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
                 <div>
                     <h2 class="h5 mb-0">Community User &amp; Role Roster</h2>
@@ -236,9 +244,11 @@
 
     </div>
 </div>
+{% include "dashboard/partials/navigation_tutorial.html" %}
 {% endblock %}
 
 {% block extra_js %}
+<script src="{% static 'js/tutorial.js' %}?v=1" defer></script>
 <script>
 (function () {
     var searchInput = document.getElementById("adminUserSearch");

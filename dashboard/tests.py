@@ -239,6 +239,63 @@ class DashboardTests(TestCase):
         bad_action = self.client.post(url, {"action": "drop_table"})
         self.assertEqual(bad_action.status_code, 403)
 
+    def test_navigation_tutorial_auto_launch_completion_and_role_anchors(self):
+        complete_url = reverse("complete_tutorial")
+        role_cases = [
+            (
+                self.resident_pending,
+                "resident_dashboard",
+                CustomUser.Role.RESIDENT,
+                ("skTourNavShell", "skTourNav", "skTourResidentStanding", "skTourResidentWorkspace"),
+            ),
+            (
+                self.resident_approved,
+                "resident_dashboard",
+                CustomUser.Role.RESIDENT,
+                ("skTourNavShell", "skTourNav", "skTourResidentStanding", "skTourResidentWorkspace"),
+            ),
+            (
+                self.guard,
+                "guard_dashboard",
+                CustomUser.Role.GUARD,
+                ("skTourNavShell", "skTourNav", "skTourGuardActions", "skTourGuardDirectory"),
+            ),
+            (
+                self.admin,
+                "admin_dashboard",
+                CustomUser.Role.ADMIN,
+                ("skTourNavShell", "skTourNav", "skTourAdminKpis", "skTourAdminRoster"),
+            ),
+        ]
+
+        for user, view_name, expected_role, anchor_ids in role_cases:
+            self.assertFalse(user.has_completed_tutorial)
+            self.client.force_login(user)
+
+            # First visit auto-launches the 3-step spotlight tutorial
+            first_resp = self.client.get(reverse(view_name))
+            self.assertEqual(first_resp.status_code, 200)
+            self.assertContains(first_resp, 'id="skTourRoot"')
+            self.assertContains(first_resp, f'data-role="{expected_role}"')
+            self.assertContains(first_resp, 'data-auto-start="true"')
+            self.assertContains(first_resp, f'data-complete-url="{complete_url}"')
+            self.assertContains(first_resp, "Skip Tutorial")
+            self.assertContains(first_resp, 'id="skReplayTourBtn"')
+            self.assertContains(first_resp, "css/tutorial.css")
+            self.assertContains(first_resp, "js/tutorial.js")
+            for anchor_id in anchor_ids:
+                self.assertContains(first_resp, f'id="{anchor_id}"')
+
+            # Completing or skipping persists the flag so reload will not auto-launch
+            done_resp = self.client.post(complete_url)
+            self.assertEqual(done_resp.status_code, 200)
+            self.assertEqual(done_resp.json(), {"status": "ok", "has_completed_tutorial": True})
+
+            second_resp = self.client.get(reverse(view_name))
+            self.assertEqual(second_resp.status_code, 200)
+            self.assertContains(second_resp, 'data-auto-start="false"')
+            self.assertContains(second_resp, 'id="skReplayTourBtn"')
+
 
 class LandingPageTests(TestCase):
     def setUp(self):
