@@ -1,5 +1,6 @@
 from django.urls import path
 from .views import (
+    CompleteTutorialView,
     CustomLoginView,
     CustomLogoutView,
     SignUpView,
@@ -15,4 +16,5 @@ urlpatterns = [
     path("profile/edit/", ProfileUpdateView.as_view(), name="profile_edit"),
     path("profile/<int:pk>/", ProfileView.as_view(), name="profile_detail"),
     path("profile/<int:pk>/edit/", ProfileUpdateView.as_view(), name="profile_edit_pk"),
+    path("tutorial/complete/", CompleteTutorialView.as_view(), name="complete_tutorial"),
 ]
