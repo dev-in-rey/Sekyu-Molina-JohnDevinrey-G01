@@ -23,6 +23,7 @@ from accounts.forms import (
 )
 from accounts.models import CustomUser
 from accounts.views import (
+    CompleteTutorialView,
     CustomLoginView,
     CustomLogoutView,
     ProfileUpdateView,
@@ -55,6 +56,7 @@ class CustomUserModelTests(TestCase):
         )
         self.assertEqual(resident.email, "res.norm@sekyu.ph")
         self.assertFalse(resident.is_approved)
+        self.assertFalse(resident.has_completed_tutorial)
         self.assertEqual(resident.full_name, "Juan Dela Cruz")
         self.assertEqual(str(resident), "res_norm (Subdivision Resident)")
 
@@ -65,6 +67,7 @@ class CustomUserModelTests(TestCase):
             role=CustomUser.Role.GUARD,
         )
         self.assertTrue(guard.is_approved)
+        self.assertFalse(guard.has_completed_tutorial)
         self.assertEqual(guard.full_name, "guard_auto")
 
         admin_u = CustomUser.objects.create_user(
@@ -74,6 +77,7 @@ class CustomUserModelTests(TestCase):
             role=CustomUser.Role.ADMIN,
         )
         self.assertTrue(admin_u.is_approved)
+        self.assertFalse(admin_u.has_completed_tutorial)
 
     def test_superuser_auto_approved_and_db_constraints_enforced(self):
         su = CustomUser.objects.create_superuser(
@@ -357,6 +361,7 @@ class AccountViewsAndTemplatesTests(TestCase):
         self.assertRedirects(signup_resp, reverse("login"))
         created = CustomUser.objects.get(username="new_homeowner")
         self.assertTrue(created.check_password("StrongGatePass123!@#"))
+        self.assertFalse(created.has_completed_tutorial)
         self.assertRegex(
             signup_resp.content.decode("utf-8"),
             r'class="[^"]*\balert\b[^"]*\balert-success\b[^"]*"[^>]*role="alert"',
@@ -528,3 +533,39 @@ class AccountViewsAndTemplatesTests(TestCase):
         # Logout rejects GET (POST only)
         self.client.force_login(self.resident_a)
         self.assertEqual(self.client.get(reverse("logout")).status_code, 405)
+
+    def test_complete_tutorial_endpoint_security_isolation_and_idempotency(self):
+        url = reverse("complete_tutorial")
+        resolved = resolve(url)
+        self.assertEqual(resolved.func.view_class, CompleteTutorialView)
+        self.assertTrue(issubclass(CompleteTutorialView, LoginRequiredMixin))
+
+        # Anonymous POST redirects to login
+        anon_resp = self.client.post(url)
+        self.assertEqual(anon_resp.status_code, 302)
+        self.assertIn(reverse("login"), anon_resp.url)
+
+        # CSRF enforced on authenticated POST without token
+        csrf_client = Client(enforce_csrf_checks=True)
+        csrf_client.force_login(self.resident_a)
+        self.assertEqual(csrf_client.post(url).status_code, 403)
+        self.resident_a.refresh_from_db()
+        self.assertFalse(self.resident_a.has_completed_tutorial)
+
+        # Authenticated GET is rejected (POST-only)
+        self.client.force_login(self.resident_a)
+        self.assertEqual(self.client.get(url).status_code, 405)
+
+        # First POST persists completion only for request.user
+        resp = self.client.post(url)
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json(), {"status": "ok", "has_completed_tutorial": True})
+        self.resident_a.refresh_from_db()
+        self.resident_b.refresh_from_db()
+        self.assertTrue(self.resident_a.has_completed_tutorial)
+        self.assertFalse(self.resident_b.has_completed_tutorial)
+
+        # Repeat POST when already completed remains idempotent
+        repeat_resp = self.client.post(url)
+        self.assertEqual(repeat_resp.status_code, 200)
+        self.assertEqual(repeat_resp.json(), {"status": "ok", "has_completed_tutorial": True})

@@ -34,6 +34,11 @@ class CustomUser(AbstractUser):
         null=True,
         help_text="Optional profile photograph.",
     )
+    has_completed_tutorial = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text="Tracks whether the user has completed or skipped the first-time dashboard navigation tutorial.",
+    )
 
     class Meta:
         db_table = "users"
